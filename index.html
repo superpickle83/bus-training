@@ -71,6 +71,10 @@
   .vbar > i { display:block; height:100%; width:0; background:var(--purple); }
   .vrow { display:flex; justify-content:space-between; align-items:center; }
   [hidden] { display:none !important; }
+  .savepill { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:50;
+    background:var(--purple); color:#fff; font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18); pointer-events:none; white-space:nowrap; }
+  .savepill.warn { background:#8A3B00; }
   .banner { background:var(--gold); color:var(--purple); text-align:center; font-weight:700; font-size:13px; padding:4px; }
   .soon { text-align:center; background:var(--purple-light); border-radius:10px; padding:14px 12px; }
   .soonicon { font-size:28px; }
@@ -99,6 +103,7 @@
 </head>
 <body>
 <div class="banner" id="previewBanner" hidden>Preview — sample data, nothing is saved</div>
+<div class="savepill" id="savePill" role="status" aria-live="polite" hidden></div>
 <header>
   <h1 id="greeting">Deerkill Bus Counselor Training</h1>
   <p class="sub" id="subline">Sign in to begin</p>
@@ -147,7 +152,7 @@
 <script>
 (function () {
   'use strict';
-  const KEY = 'dkTrain_session', OPENED = 'dkTrain_opened';
+  const KEY = 'dkTrain_session', OPENED = 'dkTrain_opened', OUTBOX = 'dkTrain_outbox';
   const FORM_URL = 'https://superpickle83.github.io/staffattendance/';
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -166,7 +171,7 @@
   };
 
   const call = (action, data) => fetch(window.TRAIN_API, {
-    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true,
     body: JSON.stringify(Object.assign({ action }, data)),
   }).then(r => r.json());
 
@@ -408,25 +413,75 @@
       err, send));
   }
 
-  // Preview mode answers locally (nothing is saved); otherwise every call goes to the Apps Script API.
-  async function api(action, data) {
-    if (PREVIEW) {
-      if (action === 'step') {
-        let r = state.progress.find(x => x.moduleId === data.moduleId && x.step === data.step);
-        if (!r) { r = { moduleId: data.moduleId, step: data.step, status: 'done', testedOut: data.testedOut ? 'Yes' : '', score: data.score ?? null, attempts: data.attempts || 0, completedAt: new Date().toISOString() }; state.progress.push(r); }
+  // Progress is applied on the phone right away so the next screen appears instantly; the save goes into an
+  // outbox (kept in localStorage, so a closed tab or lost signal doesn't lose it) and is sent in order in the
+  // background. Each saved item carries the session it was made with. Preview mode never sends anything.
+  const WRITES = ['step', 'answer', 'rate'];
+  function applyLocal(action, data) {
+    if (action !== 'step' || !state) return;
+    let r = state.progress.find(x => x.moduleId === data.moduleId && x.step === data.step);
+    if (!r) { r = { moduleId: data.moduleId, step: data.step, status: 'done', testedOut: data.testedOut ? 'Yes' : '', score: data.score ?? null, attempts: data.attempts || 0, completedAt: new Date().toISOString() }; state.progress.push(r); }
+    else if (data.step === 'check') r.attempts = (Number(r.attempts) || 0) + (data.attempts || 0);
+  }
+  const outbox = {
+    read() { try { const a = JSON.parse(localStorage.getItem(OUTBOX)); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
+    write(a) { try { a.length ? localStorage.setItem(OUTBOX, JSON.stringify(a)) : localStorage.removeItem(OUTBOX); } catch (e) {} },
+  };
+  let flushing = false, retryTimer = null, retryMs = 2000, pillTimer = null;
+  function pill(text, warn) {
+    const el = $('savePill'); clearTimeout(pillTimer);
+    if (!text) { el.hidden = true; return; }
+    el.textContent = text; el.classList.toggle('warn', !!warn); el.hidden = false;
+  }
+  // Errors that a retry can't fix are dropped (and the home screen re-syncs from the server afterwards).
+  const PERMANENT = ['bad_request', 'not_eligible', 'unknown_action', 'session'];
+  async function flush() {
+    if (flushing || PREVIEW) return;
+    flushing = true; clearTimeout(retryTimer);
+    let sent = 0;
+    try {
+      for (;;) {
+        const box = outbox.read();
+        if (!box.length) break;
+        if (box.length > 1 || sent) pill('Saving…');
+        let r;
+        try { r = await call(box[0].action, Object.assign({ session: box[0].token }, box[0].data)); }
+        catch (e) { r = { ok: false, error: 'network' }; }
+        if (!r.ok && PERMANENT.indexOf(r.error) < 0) {
+          pill(navigator.onLine === false ? 'No signal — your progress will save when you’re back online' : 'Not saved yet — trying again…', true);
+          retryTimer = setTimeout(flush, retryMs); retryMs = Math.min(retryMs * 2, 30000);
+          return;
+        }
+        if (!r.ok) console.warn('training: dropped', box[0].action, r.error);
+        retryMs = 2000; sent++;
+        const rest = outbox.read(); rest.shift(); outbox.write(rest);
       }
+      if (sent) {
+        pill('✓ Progress saved'); pillTimer = setTimeout(() => pill(''), 1500);
+        if (session && state) { try { const h2 = await call('home', { session: session.token }); if (h2.ok && !outbox.read().length) state = h2; } catch (e) {} }
+      } else pill('');
+    } finally { flushing = false; }
+  }
+  window.addEventListener('online', () => { retryMs = 2000; flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  // Leaving with something unsent: the browser shows its own "leave site?" warning (the outbox still resends
+  // next time the training opens, which also covers phones that close tabs without asking).
+  window.addEventListener('beforeunload', e => { if (!PREVIEW && outbox.read().length) { e.preventDefault(); e.returnValue = ''; } });
+
+  async function api(action, data) {
+    if (PREVIEW) { applyLocal(action, data); return { ok: true }; }
+    if (WRITES.indexOf(action) >= 0) {
+      applyLocal(action, data);
+      const box = outbox.read(); box.push({ action, data, token: session.token, at: Date.now() }); outbox.write(box);
+      flush();
       return { ok: true };
     }
-    try {
-      const r = await call(action, Object.assign({ session: session.token }, data));
-      if (r.ok && action === 'step') { const h2 = await call('home', { session: session.token }); if (h2.ok) state = h2; }
-      return r;
-    } catch (e) { return { ok: false, error: 'network' }; }
+    try { return await call(action, Object.assign({ session: session.token }, data)); }
+    catch (e) { return { ok: false, error: 'network' }; }
   }
 
   async function markWhatsNew() {
-    if (!PREVIEW) { try { await call('step', { session: session.token, moduleId: 'whatsnew', step: 'read' }); } catch (e) {} }
-    if (!state.progress.some(r => r.moduleId === 'whatsnew')) state.progress.push({ moduleId: 'whatsnew', step: 'read', status: 'done', completedAt: new Date().toISOString() });
+    await api('step', { moduleId: 'whatsnew', step: 'read' });
     go('/');
   }
 
@@ -454,7 +509,9 @@
     try {
       const r = await call('home', { session: sess.token });
       if (!r.ok) { localStorage.removeItem(KEY); return showSignin('Please sign in again.'); }
-      state = r; route_();
+      state = r;
+      outbox.read().filter(x => x.token === sess.token).forEach(x => applyLocal(x.action, x.data)); // not sent yet
+      route_(); flush();
     } catch (e) { showSignin('Could not reach the training server. Check your connection and try again.'); }
   }
 
@@ -473,6 +530,7 @@
 
   async function boot() {
     if (PREVIEW) { $('previewBanner').hidden = false; state = previewState(); route_(); return; }
+    flush(); // anything left unsent from last time goes out now, whoever is signed in
     const m = /^#k=([0-9a-f]{64})$/.exec(location.hash);
     if (m) {
       history.replaceState(null, '', location.pathname + location.search); // token never stays in the address bar
@@ -519,6 +577,7 @@
   });
 
   $('signout').addEventListener('click', () => {
+    if (outbox.read().length && !confirm('Some of your progress hasn’t saved yet. It stays on this phone and saves the next time the training is opened here. Sign out anyway?')) return;
     localStorage.removeItem(KEY); sessionStorage.removeItem(OPENED); session = null;
     $('q').value = ''; $('matches').textContent = ''; $('last4Box').hidden = true;
     $('absentSheet').hidden = true; $('absentBtn').setAttribute('aria-expanded', 'false');
