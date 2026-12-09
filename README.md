@@ -12,6 +12,8 @@ Separate from Bus Comms: never calls `buses.deerkilldaycamp.com`, Twilio, or any
 - `checkin.html` — two-week check-in (no sign-in, anonymous); text its link around week 2 of camp
 - `test/logic.test.js` — offline tests for the Apps Script logic (`node test/logic.test.js`)
 - `test/content.test.js` — content checks + browser flows: cards, checks, drills, script placeholder, survey, check-in
+- `test/outbox.test.js` — background saving: instant next screen, "Saving…" pill, leave warning, resend after a reload or lost signal
+- `apps-script/Dashboard.gs`, `DashboardPage.html`, `DashLogic.html` — completion dashboard (Stage 8); `test/dashboard.test.js`
 - `scripts/secret-scan.js`, `scripts/install-hooks.sh`
 
 ## Apps Script setup (one time)
@@ -32,3 +34,23 @@ Do not add a `CNAME` file or set the custom domain in Pages settings until `trai
 ## Apps Script update needed after the Dec 2026 survey change
 `Api.gs` gained `survey` and `checkin` actions. Paste the new `Api.gs` into the Apps Script project, then
 Deploy → Manage deployments → edit the existing deployment → Version: New version. (Not a new deployment.)
+
+## Completion dashboard (Stage 8)
+A private page for directors, served by the same Apps Script project but from a SECOND deployment.
+No staff data is in this repo or on the public site; the page reads it from the spreadsheet when a director opens it.
+1. Copy `Dashboard.gs`, `DashboardPage.html`, `DashLogic.html` and the updated `Api.gs` into the Apps Script project. Name them `Dashboard`, `DashboardPage`, `DashLogic` (no extensions; the two `.html` files via + → HTML). Apps Script refuses two files with the same name, even a script and a page.
+2. Script Properties: `DASHBOARD_EMAILS` = the camp Google accounts allowed in, comma-separated. Anyone else, including other camp accounts, is refused.
+3. Update the API deployment as usual (edit it → New version) so `Api.gs` stays in step.
+4. Deploy → **New deployment** → Web app → Execute as **me**, access **Anyone within deerkilldaycamp.com**. This one IS a new deployment: it gets its own URL.
+5. Open `<that /exec URL>?view=dashboard` and bookmark it. Opening `?view=dashboard` on the public API URL is refused (nobody is signed in there).
+6. **Updating later:** edit BOTH deployments → New version.
+
+What it shows: finished / in progress / not started / inactive 7+ days, new vs returning, a sortable table (oldest activity first),
+by-bus view, a person panel (each module's steps, missed questions, visit history), the names to nudge, and a Feedback tab with CSV exports.
+Feedback stays anonymous: ratings and survey answers are shown without dates or times, and a survey carries a name only when the person said yes to a follow-up.
+
+## Saving progress (Dec 2026)
+Progress shows on the phone immediately; saves go into an outbox in the phone's storage and are sent to the API in order in the
+background. A small pill says "Saving…" / "✓ Progress saved", or "Not saved yet" when there's no signal (it keeps retrying).
+Leaving the page with something unsent triggers the browser's own "Leave site?" warning, and anything unsent is sent the next
+time the training opens on that phone (iPhones often close tabs without asking, so that resend is the real safety net).

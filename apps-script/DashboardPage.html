@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --purple:#462770; --purple2:#8E77B5; --purple3:#DCD4EA; --gold:#F5A623; --cream:#FAF8F3; --ink:#1F1A2B; --ink2:#5E5870; --line:#E6E1EC; --card:#fff; --warn:#B4520A; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background: var(--cream); color: var(--ink); font-size:14px; }
+  header { background: var(--purple); color:#fff; padding:16px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; font-weight:700; } header .sub { color:#D9CFEA; font-size:12px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; }
+  .due { margin-left:auto; text-align:right; } .due b { color: var(--gold); font-size:22px; } .due span { display:block; font-size:12px; color:#D9CFEA; }
+  button { font: inherit; cursor:pointer; }
+  .hbtn { background:transparent; border:1px solid #8C78AE; color:#fff; border-radius:8px; padding:7px 12px; }
+  nav.tabs { display:flex; gap:4px; padding:0 24px; background: var(--purple); }
+  nav.tabs button { background:none; border:0; color:#D9CFEA; padding:10px 14px; font-weight:600; border-bottom:3px solid transparent; }
+  nav.tabs button[aria-selected=true] { color:#fff; border-color: var(--gold); }
+  main { padding:20px 24px 40px; max-width:1240px; margin:0 auto; }
+  .tiles { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; text-align:left; }
+  button.tile:hover, button.tile[aria-pressed=true] { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple) inset; }
+  .tile .k { font-size:12px; color:var(--ink2); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  .tile .v { font-size:30px; font-weight:700; margin-top:4px; font-variant-numeric: tabular-nums; } .tile .v small { font-size:14px; color:var(--ink2); font-weight:500; }
+  .tile .n { font-size:12px; color:var(--ink2); margin-top:2px; }
+  .bar { display:flex; gap:2px; height:14px; margin:16px 0 6px; } .bar div { height:100%; min-width:0; } .bar div:first-child { border-radius:4px 0 0 4px; } .bar div:last-child { border-radius:0 4px 4px 0; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink2); } .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .paths { margin:14px 0 0; font-size:13px; color:var(--ink2); display:flex; gap:18px; flex-wrap:wrap; } .paths b { color:var(--ink); }
+  .layout { display:grid; grid-template-columns: minmax(0,1fr) 280px; gap:16px; margin-top:20px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 11px; font-size:13px; color:var(--ink2); }
+  .chip[aria-pressed=true] { background: var(--purple); border-color: var(--purple); color:#fff; }
+  .controls label { font-size:13px; color:var(--ink2); margin-left:auto; } .controls select { font:inherit; padding:4px 6px; border-radius:6px; border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink2); font-weight:600; padding:8px 12px; border-bottom:1px solid var(--line); }
+  td { padding:9px 12px; border-bottom:1px solid var(--line); } tr.p { cursor:pointer; } tr.p:hover td { background:#F6F3FA; }
+  tr.group td { background:#F3EFF8; font-weight:700; color:var(--purple); font-size:12px; }
+  .num { text-align:right; } .muted { color:var(--ink2); }
+  .tag { display:inline-block; font-size:11px; font-weight:600; border-radius:999px; padding:2px 8px; }
+  .t-new { background:#FFF3DD; color:#8A5A00; } .t-ret { background:#EEE8F6; color:var(--purple); }
+  .mini { display:inline-block; width:64px; height:6px; background: var(--purple3); border-radius:3px; vertical-align:middle; margin-right:8px; overflow:hidden; } .mini i { display:block; height:100%; background: var(--purple); }
+  .st { font-size:12px; font-weight:600; } .st-finished { color: var(--purple); } .st-progress { color:#6B5596; } .st-notstarted { color: var(--ink2); } .idle { color: var(--warn); font-weight:600; }
+  .side h3 { margin:0; font-size:14px; } .side section { padding:14px; border-bottom:1px solid var(--line); } .side section:last-child { border:0; }
+  .side ul { margin:8px 0 0; padding-left:18px; } .side li { margin:2px 0; } .copy { margin-top:8px; font-size:12px; border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 9px; }
+  .empty { padding:28px; text-align:center; color:var(--ink2); }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(520px,100%); background:#fff; box-shadow:-8px 0 30px rgba(31,26,43,.18); overflow:auto; z-index:10; }
+  .drawer header { position:sticky; top:0; } .drawer .x { margin-left:auto; }
+  .drawer section { padding:16px 20px; border-bottom:1px solid var(--line); } .drawer h4 { margin:0 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink2); }
+  .mod { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; } .mod .t { flex:1; } .mod .s { font-size:11px; padding:1px 6px; border-radius:4px; background:#F1EEF5; color:var(--ink2); }
+  .mod .s.d { background: var(--purple3); color: var(--purple); font-weight:600; } .mod .s.o { background:#FFF3DD; color:#8A5A00; font-weight:600; }
+  .miss { padding:6px 0; font-size:13px; border-bottom:1px dashed var(--line); } .miss:last-child { border:0; }
+  .hist { font-size:13px; display:grid; grid-template-columns: 150px 1fr; gap:4px 10px; }
+  .fbgrid { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; }
+  .hbars .row { display:grid; grid-template-columns: 170px 1fr 36px; gap:10px; align-items:center; font-size:13px; padding:3px 0; }
+  .hbars .track { height:10px; background:#F1EEF5; border-radius:0 4px 4px 0; } .hbars .fill { height:100%; background: var(--purple); border-radius:0 4px 4px 0; }
+  .two { display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:16px; } .card .pad { padding:16px; } .card h3 { margin:0 0 10px; font-size:14px; }
+  .quote { font-size:13px; padding:7px 10px; background:#FAF8FC; border-left:3px solid var(--purple3); margin:6px 0; white-space:pre-wrap; }
+  details summary { cursor:pointer; color: var(--purple); font-size:12px; margin-top:4px; }
+  .exports { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; } .exports button { border:1px solid var(--purple); color:var(--purple); background:#fff; border-radius:8px; padding:7px 12px; font-weight:600; }
+  .note { font-size:12px; color:var(--ink2); } .err { padding:24px; color:#9B1C1C; }
+  @media (max-width: 900px) { .tiles, .fbgrid { grid-template-columns: repeat(2, minmax(0,1fr)); } .layout, .two { grid-template-columns: 1fr; } .hide-sm { display:none; } }
+</style>
+<script src="<?= siteBase ?>modules.js"></script>
+<script src="<?= siteBase ?>content.js"></script>
+<script src="<?= siteBase ?>content2.js"></script>
+<?!= include_('DashLogic') ?>
+</head>
+<body>
+<header>
+  <div><div class="sub">Bus Counselor Training</div><h1>Completion dashboard</h1></div>
+  <div class="due" id="due"></div>
+  <button class="hbtn" id="refresh">Refresh</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" id="tabPeople" aria-selected="true">People</button>
+  <button role="tab" id="tabFeedback" aria-selected="false">Feedback</button>
+</nav>
+<main id="main"><div class="empty">Loading…</div></main>
+<script>
+(function () {
+  var TZ = 'America/New_York';
+  var ui = { tab: 'people', filter: 'all', sort: 'lastActive', byBus: false };
+  var data = null, sum = null, catalog = null;
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      var v = attrs[k];
+      if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i = 2; i < arguments.length; i++) [].concat(arguments[i]).forEach(function (c) {
+      if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    });
+    return el;
+  }
+  function when(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso), days = Math.floor((Date.parse(data.now) - d) / 86400000);
+    if (days <= 0) return 'Today ' + d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return days + ' days ago';
+    return d.toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
+  }
+  function stamp(iso) { return new Date(iso).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  var STATUS = { finished: 'Finished', progress: 'In progress', notstarted: 'Not started' };
+  function titleOf(id) { if (id === 'whatsnew') return "What's new"; var m = catalog.modules.filter(function (x) { return x.id === id; })[0]; return m ? m.title : id; }
+  function questionText(moduleId, qid) {
+    var c = (window.TRAIN_CONTENT || {})[moduleId], q = c && (c.checks || []).filter(function (x) { return x.id === qid; })[0];
+    return q ? q.text : qid;
+  }
+  function download(name, rows) {
+    var blob = new Blob(['﻿' + DashLogic.csv(rows)], { type: 'text/csv' });
+    var a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+  }
+  function copyNames(names, btn) {
+    var text = names.join('\n');
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy names'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy these names:', text); });
+    else window.prompt('Copy these names:', text);
+  }
+
+  // ── People ─────────────────────────────────────────────
+  function tile(key, label, value, total, note) {
+    return h('button', { class: 'tile', 'aria-pressed': ui.filter === key ? 'true' : 'false',
+      onclick: function () { ui.filter = ui.filter === key ? 'all' : key; render(); } },
+      h('div', { class: 'k' }, label), h('div', { class: 'v' }, value, total != null ? h('small', {}, ' of ' + total) : null),
+      note ? h('div', { class: 'n' }, note) : null);
+  }
+  function people() {
+    var c = sum.counts, root = h('div');
+    root.append(h('div', { class: 'tiles' },
+      tile('finished', 'Finished', c.finished, c.total, c.total ? Math.round(100 * c.finished / c.total) + '% complete' : ''),
+      tile('progress', 'In progress', c.progress, c.total),
+      tile('notstarted', 'Not started', c.notstarted, c.total),
+      tile('inactive', 'Inactive 7+ days', c.inactive, null, 'Started, no activity in a week')));
+    // Ordered part-to-whole: one purple ramp, labeled in the legend with counts.
+    var seg = [['finished', c.finished, 'var(--purple)'], ['progress', c.progress, 'var(--purple2)'], ['notstarted', c.notstarted, 'var(--purple3)']];
+    root.append(h('div', { class: 'bar', role: 'img', 'aria-label': c.finished + ' finished, ' + c.progress + ' in progress, ' + c.notstarted + ' not started' },
+      seg.filter(function (s) { return s[1]; }).map(function (s) { return h('div', { style: 'flex:' + s[1] + ';background:' + s[2], title: STATUS[s[0]] + ': ' + s[1] }); })),
+      h('div', { class: 'legend' }, seg.map(function (s) { return h('span', {}, h('i', { style: 'background:' + s[2] }), STATUS[s[0]] + ' ' + s[1]); })),
+      h('div', { class: 'paths' },
+        h('span', {}, h('b', {}, 'New: '), c.newPath + ' (' + c.newFinished + ' finished)'),
+        h('span', {}, h('b', {}, 'Returning: '), c.returning + ' (' + c.returningFinished + ' finished)'),
+        h('span', {}, h('b', {}, "Opened What's new: "), c.openedWhatsNew + ' of ' + c.returning),
+        h('span', {}, h('b', {}, 'Modules tested out: '), c.testedOutModules)));
+
+    var list = DashLogic.view(sum.people, ui.filter, ui.sort);
+    var chips = [['all', 'All'], ['notstarted', 'Not started'], ['inactive', 'Inactive 7+ days'], ['progress', 'In progress'], ['finished', 'Finished']];
+    var sortSel = h('select', { onchange: function (e) { ui.sort = e.target.value; render(); } },
+      [['lastActive', 'Last active (oldest first)'], ['progress', 'Progress'], ['bus', 'Bus'], ['name', 'Name']].map(function (o) {
+        return h('option', { value: o[0], selected: ui.sort === o[0] }, o[1]); }));
+    var controls = h('div', { class: 'controls' },
+      chips.map(function (f) { return h('button', { class: 'chip', 'aria-pressed': ui.filter === f[0] ? 'true' : 'false', onclick: function () { ui.filter = f[0]; render(); } }, f[1]); }),
+      h('label', {}, 'Sort ', sortSel),
+      h('button', { class: 'chip', 'aria-pressed': ui.byBus ? 'true' : 'false', onclick: function () { ui.byBus = !ui.byBus; render(); } }, 'By bus'));
+    var tbody = h('tbody');
+    var row = function (p) {
+      var pct = p.reqN ? Math.round(100 * p.doneN / p.reqN) : 0;
+      return h('tr', { class: 'p', tabindex: '0', onclick: function () { drawer(p); }, onkeydown: function (e) { if (e.key === 'Enter') drawer(p); } },
+        h('td', {}, h('b', {}, p.name), h('div', { class: 'st st-' + p.status }, STATUS[p.status])),
+        h('td', {}, p.bus || h('span', { class: 'muted' }, '—')),
+        h('td', {}, h('span', { class: 'tag ' + (p.path === 'returning' ? 't-ret' : 't-new') }, p.path === 'returning' ? 'Returning' : 'New')),
+        h('td', {}, h('span', { class: 'mini' }, h('i', { style: 'width:' + pct + '%' })), p.doneN + '/' + p.reqN),
+        h('td', { class: 'num' }, p.score == null ? '—' : p.score + '%'),
+        h('td', { class: p.inactive ? 'idle' : '' }, when(p.lastActive)),
+        h('td', { class: 'hide-sm' }, when(p.lastSignin)),
+        h('td', { class: 'num hide-sm' }, p.visits));
+    };
+    if (ui.byBus) {
+      var groups = {};
+      list.forEach(function (p) { (groups[p.bus || 'No bus yet'] = groups[p.bus || 'No bus yet'] || []).push(p); });
+      Object.keys(groups).sort(function (a, b) { var x = parseInt(a, 10), y = parseInt(b, 10); return (isNaN(x) ? 1e9 : x) - (isNaN(y) ? 1e9 : y); }).forEach(function (g) {
+        var ps = groups[g], fin = ps.filter(function (p) { return p.status === 'finished'; }).length;
+        tbody.append(h('tr', { class: 'group' }, h('td', { colspan: '8' }, (g === 'No bus yet' ? g : 'Bus ' + g) + ' · ' + fin + ' of ' + ps.length + ' finished')));
+        ps.forEach(function (p) { tbody.append(row(p)); });
+      });
+    } else list.forEach(function (p) { tbody.append(row(p)); });
+    var table = list.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Name', 'Bus', 'Path', 'Progress', 'Check score', 'Last active', 'Last sign-in', 'Visits'].map(function (t, i) {
+      return h('th', { class: (i === 4 || i === 7 ? 'num ' : '') + (i >= 6 ? 'hide-sm' : '') }, t); }))), tbody)
+      : h('div', { class: 'empty' }, sum.people.length ? 'Nobody matches this filter.' : 'No counselors in the roster yet. Run Training → Create links for new rows.');
+
+    var r = DashLogic.reminders(sum.people);
+    var remind = function (title, names, note) {
+      var btn = h('button', { class: 'copy', onclick: function () { copyNames(names, btn); } }, 'Copy names');
+      return h('section', {}, h('h3', {}, title + ' (' + names.length + ')'), h('div', { class: 'note' }, note),
+        names.length ? [h('ul', {}, names.map(function (n) { return h('li', {}, n); })), btn] : h('div', { class: 'note' }, 'Nobody right now.'));
+    };
+    root.append(h('div', { class: 'layout' }, h('div', { class: 'card' }, controls, table),
+      h('div', { class: 'card side' },
+        h('section', {}, h('h3', {}, 'To nudge'), h('div', { class: 'note' }, 'Send reminders with the email drafts or the dispatch text button.')),
+        remind('Not started', r.notstarted, 'Haven’t done any of the training yet.'),
+        remind('Inactive 7+ days', r.inactive, 'Started, then stopped (longest idle first).'))));
+    root.append(h('div', { class: 'exports' }, h('button', { onclick: exportProgress }, 'Export progress (CSV)')));
+    return root;
+  }
+  function exportProgress() {
+    var rows = [['Name', 'Bus', 'Path', 'Status', 'Done', 'Required', 'Check score %', 'Last active', 'Last sign-in', 'Visits', 'Survey done']];
+    DashLogic.view(sum.people, 'all', 'name').forEach(function (p) {
+      rows.push([p.name, p.bus, p.path, STATUS[p.status], p.doneN, p.reqN, p.score == null ? '' : p.score,
+        p.lastActive ? stamp(p.lastActive) : '', p.lastSignin ? stamp(p.lastSignin) : '', p.visits, p.surveySubmitted ? 'Yes' : 'No']); });
+    download('training-progress.csv', rows);
+  }
+
+  function drawer(p) {
+    close();
+    var LABEL = { read: 'Read', watch: 'Watch', check: 'Check', do: 'Do' };
+    var mods = h('section', {}, h('h4', {}, 'Modules · ' + p.doneN + ' of ' + p.reqN + ' required done'),
+      p.modules.map(function (m) {
+        return h('div', { class: 'mod' }, h('span', { class: 't' }, (m.done ? '✓ ' : '') + m.title + (m.bonus ? ' (bonus)' : '')),
+          m.steps.map(function (s) { return h('span', { class: 's' + (s.testedOut ? ' o' : s.done ? ' d' : ''), title: s.testedOut ? 'Tested out' : s.done ? 'Done' : 'Not yet' },
+            LABEL[s.step] + (s.testedOut ? ' · tested out' : '')); }),
+          m.score != null ? h('span', { class: 'muted', style: 'width:40px;text-align:right' }, m.score + '%') : h('span', { style: 'width:40px' }));
+      }));
+    var keys = Object.keys(p.missed);
+    var missed = h('section', {}, h('h4', {}, 'Missed questions'),
+      keys.length ? keys.sort().map(function (k) {
+        var mq = k.split(':');
+        return h('div', { class: 'miss' }, h('div', { class: 'muted' }, titleOf(mq[0]) + (p.missed[k] > 1 ? ' · missed ' + p.missed[k] + ' times' : '')), questionText(mq[0], mq[1]));
+      }) : h('div', { class: 'note' }, 'None missed.'));
+    var WHAT = { signin: 'Signed in', open: 'Opened the training', whatsnew: "Read What's new" };
+    var hist = h('section', {}, h('h4', {}, 'Visit history'),
+      p.history.length ? h('div', { class: 'hist' }, p.history.map(function (e) {
+        var what = WHAT[e.type] || (e.type === 'step' ? titleOf(e.moduleId) + ' — ' + (LABEL[e.detail.split(':')[0]] || e.detail) + (e.detail.indexOf('testedOut') > 0 ? ' (tested out)' : '') : e.type);
+        return [h('span', { class: 'muted' }, stamp(e.at)), h('span', {}, what)];
+      })) : h('div', { class: 'note' }, 'Hasn’t opened the training yet.'));
+    var d = h('div', { class: 'drawer', role: 'dialog', 'aria-label': p.name },
+      h('header', {}, h('div', {}, h('div', { class: 'sub' }, (p.bus ? 'Bus ' + p.bus + ' · ' : '') + (p.path === 'returning' ? 'Returning' : 'New') + ' · ' + STATUS[p.status]), h('h1', {}, p.name)),
+        h('button', { class: 'hbtn x', onclick: close, 'aria-label': 'Close' }, 'Close')),
+      h('section', {}, h('div', { class: 'paths', style: 'margin:0' },
+        h('span', {}, h('b', {}, 'First opened: '), p.firstOpened ? stamp(p.firstOpened) : '—'),
+        h('span', {}, h('b', {}, 'Last active: '), p.lastActive ? stamp(p.lastActive) : '—'),
+        h('span', {}, h('b', {}, 'Visits: '), p.visits),
+        h('span', {}, h('b', {}, 'Check score: '), p.score == null ? '—' : p.score + '%'))),
+      mods, missed, hist);
+    d.id = 'drawer'; document.body.append(d); d.querySelector('.x').focus();
+  }
+  function close() { var d = document.getElementById('drawer'); if (d) d.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+  // ── Feedback ───────────────────────────────────────────
+  function hbars(obj, order) {
+    var keys = order || Object.keys(obj), max = Math.max.apply(null, keys.map(function (k) { return obj[k] || 0; }).concat([1]));
+    return h('div', { class: 'hbars' }, keys.map(function (k) {
+      var n = obj[k] || 0;
+      return h('div', { class: 'row', title: k + ': ' + n }, h('span', {}, k), h('div', { class: 'track' }, n ? h('div', { class: 'fill', style: 'width:' + (100 * n / max) + '%' }) : null), h('span', { class: 'num' }, n));
+    }));
+  }
+  function quotes(list, empty) { return list.length ? list.map(function (t) { return h('div', { class: 'quote' }, t); }) : h('div', { class: 'note' }, empty); }
+  function feedback() {
+    var f = DashLogic.feedback(data, catalog, sum.counts.finished), root = h('div');
+    root.append(h('div', { class: 'fbgrid' },
+      h('div', { class: 'tile' }, h('div', { class: 'k' }, 'Surveys'), h('div', { class: 'v' }, f.surveys),
+        h('div', { class: 'n' }, f.responseRate == null ? 'Nobody has finished yet' : f.responseRate + '% of ' + f.finished + ' finished')),
+      h('div', { class: 'tile' }, h('div', { class: 'k' }, 'Feel prepared'), h('div', { class: 'v' }, f.prepared == null ? '—' : f.prepared, h('small', {}, ' / 5'))),
+      h('div', { class: 'tile' }, h('div', { class: 'k' }, 'Easy on a phone'), h('div', { class: 'v' }, f.easy == null ? '—' : f.easy, h('small', {}, ' / 5'))),
+      h('div', { class: 'tile' }, h('div', { class: 'k' }, 'Two-week check-ins'), h('div', { class: 'v' }, f.checkins),
+        h('div', { class: 'n' }, f.checkinPrepared == null ? '' : 'Training prepared me: ' + f.checkinPrepared + ' / 5'))));
+    var modRows = f.modules.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Module'), h('th', { class: 'num' }, 'Not really'), h('th', { class: 'num' }, 'Clear'), h('th', { class: 'num' }, 'Survey mentions'))),
+      h('tbody', {}, f.modules.map(function (m) {
+        return h('tr', {}, h('td', {}, m.title, m.comments.length ? h('details', {}, h('summary', {}, m.comments.length + ' comment' + (m.comments.length > 1 ? 's' : '')), quotes(m.comments)) : null),
+          h('td', { class: 'num' }, m.no), h('td', { class: 'num' }, m.yes), h('td', { class: 'num' }, m.mentions));
+      }))) : h('div', { class: 'empty' }, 'No module ratings yet.');
+    root.append(h('div', { class: 'card', style: 'margin-top:16px' }, h('div', { class: 'pad' }, h('h3', {}, 'Modules that need work'),
+      h('div', { class: 'note', style: 'margin-bottom:8px' }, 'Ranked by “Not really” ratings plus survey mentions. Ratings are anonymous.')), modRows));
+    root.append(h('div', { class: 'two' },
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'What helped most'),
+        hbars(f.helped, ['Slides cards', 'Videos', 'Check questions', 'Practice bus app', 'Attendance practice', 'Drop-off scenarios']))),
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'How long it took'), hbars(f.time, ['Under 30 min', '30–60', '60–90', 'Over 90'])))));
+    root.append(h('div', { class: 'two' },
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'Wish I’d learned before day one'), quotes(f.wishes, 'No answers yet.'))),
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'What we should change'), quotes(f.changes, 'No answers yet.')))));
+    root.append(h('div', { class: 'two' },
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'OK to follow up (' + f.followUps.length + ')'),
+        h('div', { class: 'note' }, 'Only people who said yes are named.'),
+        f.followUps.length ? f.followUps.map(function (x) { return h('div', { class: 'quote' }, h('b', {}, x.name || 'Name not found'), x.q6 ? '\nWish: ' + x.q6 : '', x.q7 ? '\nChange: ' + x.q7 : ''); }) : h('div', { class: 'note' }, 'None yet.'))),
+      h('div', { class: 'card' }, h('div', { class: 'pad' }, h('h3', {}, 'Two-week check-in'),
+        h('div', { class: 'note' }, 'What happened that training didn’t cover:'), quotes(f.checkinMissing, 'No answers yet.'),
+        Object.keys(f.rewatch).length ? [h('div', { class: 'note', style: 'margin-top:10px' }, 'Module they’d tell a new counselor to rewatch:'),
+          hbars(Object.keys(f.rewatch).reduce(function (o, k) { o[titleOf(k)] = f.rewatch[k]; return o; }, {}))] : null))));
+    root.append(h('div', { class: 'exports' },
+      h('button', { onclick: function () { download('training-survey.csv', [['Prepared (1-5)', 'Easy on phone (1-5)', 'Helped most', 'Confusing modules', 'Time taken', 'Wish I had learned', 'Change', 'Follow up', 'Name']]
+        .concat(data.fbSurvey.map(function (r) { return [r.q1, r.q2, r.q3, r.q4.split(',').map(function (id) { return id === 'None' ? 'None' : titleOf(id); }).join('; '), r.q5, r.q6, r.q7, r.followUp, r.name]; }))); } }, 'Export survey (CSV)'),
+      h('button', { onclick: function () { download('training-module-ratings.csv', [['Module', 'Clear?', 'Comment']]
+        .concat(data.fbModule.map(function (r) { return [titleOf(r.moduleId), r.clear === 'Yes' ? 'Yes' : 'Not really', r.comment]; }))); } }, 'Export module ratings (CSV)'),
+      h('button', { onclick: function () { download('training-checkins.csv', [['Date', 'Prepared (1-5)', 'Not covered', 'Rewatch']]
+        .concat(data.fbCheckin.map(function (r) { return [r.date, r.q1, r.q2, r.q3 ? titleOf(r.q3) : '']; }))); } }, 'Export check-ins (CSV)')));
+    return root;
+  }
+
+  function render() {
+    var main = document.getElementById('main');
+    main.textContent = '';
+    document.getElementById('tabPeople').setAttribute('aria-selected', ui.tab === 'people');
+    document.getElementById('tabFeedback').setAttribute('aria-selected', ui.tab === 'feedback');
+    var due = new Date(data.dueDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    var dueEl = document.getElementById('due'); dueEl.textContent = '';
+    dueEl.append(h('b', {}, sum.daysLeft + (sum.daysLeft === 1 ? ' day' : ' days') + ' left'), h('span', {}, 'Due ' + due + ' · updated ' + stamp(data.now)));
+    main.append(ui.tab === 'people' ? people() : feedback());
+  }
+  function load() {
+    document.getElementById('refresh').disabled = true;
+    google.script.run
+      .withSuccessHandler(function (d) {
+        document.getElementById('refresh').disabled = false;
+        data = d; sum = DashLogic.summarize(d, catalog); render();
+      })
+      .withFailureHandler(function (e) {
+        document.getElementById('refresh').disabled = false;
+        var m = document.getElementById('main'); m.textContent = '';
+        m.append(h('div', { class: 'err' }, 'Couldn’t load the dashboard: ' + (e && e.message === 'not_allowed' ? 'this account isn’t allowed.' : (e && e.message) || 'unknown error')));
+      })
+      .dashboardData();
+  }
+  document.getElementById('tabPeople').onclick = function () { ui.tab = 'people'; close(); render(); };
+  document.getElementById('tabFeedback').onclick = function () { ui.tab = 'feedback'; close(); render(); };
+  document.getElementById('refresh').onclick = load;
+
+  if (!window.TRAIN_MODULES || !window.TRAIN_WHATSNEW) {
+    document.getElementById('main').innerHTML = '<div class="err">Couldn’t load the module list from the training site. Check the SITE_BASE script property.</div>';
+  } else {
+    catalog = { modules: window.TRAIN_MODULES, whatsnew: window.TRAIN_WHATSNEW };
+    load();
+  }
+})();
+</script>
+</body>
+</html>

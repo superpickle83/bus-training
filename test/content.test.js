@@ -107,7 +107,9 @@ const server = http.createServer((req, res) => {
   await p.waitForSelector('text=Module complete');
   console.log('practice drills ok');
 
-  // Video not rendered yet → draft script + preview-only button → check → practice placeholder (p2-broadcast)
+  // Video not rendered yet → draft script + preview-only button → check → practice placeholder (p2-broadcast).
+  // Every video exists now, so hide this one's metadata to exercise the placeholder.
+  await bctx.route('**/videos/p2-broadcast.json', r => r.fulfill({ status: 404, body: '' }));
   p = await open(`${base}?preview=0&path=new#/m/p2-broadcast`);
   await p.waitForSelector('text=Video coming soon');
   assert(await p.locator('.scenes li').count() >= 6, 'draft scenes shown');
@@ -116,6 +118,7 @@ const server = http.createServer((req, res) => {
   await p.waitForSelector('text=Practice coming soon');
   await p.locator('button.primary', { hasText: 'Preview only: mark practice done' }).click();
   await p.waitForSelector('text=Module complete');
+  await bctx.unroute('**/videos/p2-broadcast.json');
   console.log('script placeholder + practice placeholder ok');
 
   // Returning path: test-out on a read module still works (p1-travel is test-out eligible)

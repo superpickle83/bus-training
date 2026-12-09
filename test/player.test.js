@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`;
-  const browser = await chromium.launch({ channel: 'msedge' });
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'msedge' });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const external = []; ctx.on('request', rq => { if (!rq.url().startsWith(base) && !rq.url().startsWith('data:') && !rq.url().startsWith('blob:')) external.push(rq.url()); });
   const errors = [];

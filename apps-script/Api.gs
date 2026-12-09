@@ -9,7 +9,10 @@ var GLOBAL_HOURLY_CAP = 600;
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function doGet() { return json_({ ok: true }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.view === 'dashboard') return dashboardPage_(); // Dashboard.gs checks who is signed in
+  return json_({ ok: true });
+}
 
 function doPost(e) {
   var req;

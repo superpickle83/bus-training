@@ -1,0 +1,138 @@
+<script>
+// Pure dashboard logic (no DOM). Unit-tested offline in test/dashboard.test.js.
+// Completion rules match the staff home (index.html): required = every non-bonus module (plus "What's new"
+// on the returning path); a module is done when every one of its steps is done.
+var DashLogic = (function () {
+  var DAY = 86400000;
+
+  function modulesFor(path, catalog) {
+    return (path === 'returning' ? [catalog.whatsnew] : []).concat(catalog.modules);
+  }
+
+  function person(s, rows, act, catalog, nowMs) {
+    var p = {};
+    rows.forEach(function (r) { p[r.moduleId + ':' + r.step] = r; });
+    var stepDone = function (m, st) { var r = p[m.id + ':' + st]; return !!r && r.status === 'done'; };
+    var mods = modulesFor(s.path, catalog);
+    var req = mods.filter(function (m) { return !m.bonus; });
+    var modules = mods.map(function (m) {
+      var steps = m.steps.map(function (st) { var r = p[m.id + ':' + st]; return { step: st, done: stepDone(m, st), testedOut: !!r && r.testedOut === 'Yes' }; });
+      var chk = p[m.id + ':check'];
+      return { id: m.id, title: m.title, part: m.part, bonus: !!m.bonus, steps: steps,
+        done: steps.every(function (x) { return x.done; }), started: steps.some(function (x) { return x.done; }),
+        score: chk && chk.score != null ? chk.score : null, testedOut: steps.some(function (x) { return x.testedOut; }) };
+    });
+    var doneN = modules.filter(function (m) { return !m.bonus && m.done; }).length;
+    var scores = rows.filter(function (r) { return r.step === 'check' && r.score != null; }).map(function (r) { return r.score; });
+    var a = act || { firstOpened: '', lastActive: '', lastSignin: '', visits: 0, history: [], missed: {} };
+    var status = doneN === req.length ? 'finished' : rows.length ? 'progress' : 'notstarted';
+    var idleDays = a.lastActive ? Math.floor((nowMs - Date.parse(a.lastActive)) / DAY) : null;
+    return {
+      staffId: s.staffId, name: s.name, bus: s.bus || '', path: s.path === 'returning' ? 'returning' : 'new',
+      doneN: doneN, reqN: req.length, status: status,
+      inactive: status === 'progress' && idleDays !== null && idleDays >= 7, idleDays: idleDays,
+      score: scores.length ? Math.round(scores.reduce(function (x, y) { return x + y; }, 0) / scores.length) : null,
+      testedOutN: modules.filter(function (m) { return m.testedOut; }).length,
+      openedWhatsNew: !!p['whatsnew:read'],
+      lastActive: a.lastActive, lastSignin: a.lastSignin, firstOpened: a.firstOpened, visits: a.visits,
+      history: a.history, missed: a.missed, modules: modules, surveySubmitted: !!s.surveySubmitted,
+    };
+  }
+
+  function summarize(data, catalog) {
+    var nowMs = Date.parse(data.now);
+    var by = {};
+    data.progress.forEach(function (r) { (by[r.staffId] = by[r.staffId] || []).push(r); });
+    var people = data.staff.map(function (s) { return person(s, by[s.staffId] || [], data.activity[s.staffId], catalog, nowMs); });
+    var count = function (f) { return people.filter(f).length; };
+    var due = Date.parse(data.dueDate + 'T00:00:00-04:00');
+    return {
+      people: people,
+      daysLeft: Math.max(0, Math.ceil((due - nowMs) / DAY)),
+      counts: {
+        total: people.length,
+        finished: count(function (x) { return x.status === 'finished'; }),
+        progress: count(function (x) { return x.status === 'progress'; }),
+        notstarted: count(function (x) { return x.status === 'notstarted'; }),
+        inactive: count(function (x) { return x.inactive; }),
+        newPath: count(function (x) { return x.path === 'new'; }),
+        returning: count(function (x) { return x.path === 'returning'; }),
+        returningFinished: count(function (x) { return x.path === 'returning' && x.status === 'finished'; }),
+        newFinished: count(function (x) { return x.path === 'new' && x.status === 'finished'; }),
+        testedOutModules: people.reduce(function (n, x) { return n + x.testedOutN; }, 0),
+        openedWhatsNew: count(function (x) { return x.path === 'returning' && x.openedWhatsNew; }),
+      },
+    };
+  }
+
+  var FILTERS = {
+    all: function () { return true; },
+    notstarted: function (x) { return x.status === 'notstarted'; },
+    inactive: function (x) { return x.inactive; },
+    progress: function (x) { return x.status === 'progress'; },
+    finished: function (x) { return x.status === 'finished'; },
+  };
+  var busKey = function (b) { var n = parseInt(b, 10); return isNaN(n) ? 1e9 : n; };
+  var SORTS = {
+    // Oldest activity first; people who never opened it come first of all.
+    lastActive: function (a, b) { return (a.lastActive || '') < (b.lastActive || '') ? -1 : (a.lastActive || '') > (b.lastActive || '') ? 1 : a.name.localeCompare(b.name); },
+    progress: function (a, b) { return a.doneN / (a.reqN || 1) - b.doneN / (b.reqN || 1) || a.name.localeCompare(b.name); },
+    bus: function (a, b) { return busKey(a.bus) - busKey(b.bus) || a.name.localeCompare(b.name); },
+    name: function (a, b) { return a.name.localeCompare(b.name); },
+  };
+  function view(people, filter, sort) {
+    return people.filter(FILTERS[filter] || FILTERS.all).slice().sort(SORTS[sort] || SORTS.lastActive);
+  }
+
+  // People to nudge: not started, or started but idle 7+ days.
+  function reminders(people) {
+    return {
+      notstarted: view(people, 'notstarted', 'name').map(function (x) { return x.name; }),
+      inactive: view(people, 'inactive', 'lastActive').map(function (x) { return x.name; }),
+    };
+  }
+
+  function feedback(data, catalog, finishedN) {
+    var titles = {};
+    catalog.modules.forEach(function (m) { titles[m.id] = m.title; });
+    var s = data.fbSurvey, avg = function (k) { var v = s.map(function (r) { return r[k]; }).filter(function (n) { return n >= 1 && n <= 5; });
+      return v.length ? Math.round(10 * v.reduce(function (a, b) { return a + b; }, 0) / v.length) / 10 : null; };
+    var helped = {};
+    s.forEach(function (r) { if (r.q3) helped[r.q3] = (helped[r.q3] || 0) + 1; });
+    var mods = {};
+    var mod = function (id) { return mods[id] || (mods[id] = { id: id, title: titles[id] || id, yes: 0, no: 0, mentions: 0, comments: [] }); };
+    data.fbModule.forEach(function (r) {
+      var m = mod(r.moduleId);
+      if (r.clear === 'Yes') m.yes++; else if (r.clear === 'No') m.no++;
+      if (r.comment) m.comments.push(r.comment);
+    });
+    s.forEach(function (r) { String(r.q4 || '').split(',').forEach(function (id) { if (id && id !== 'None') mod(id).mentions++; }); });
+    var ranked = Object.keys(mods).map(function (k) { return mods[k]; })
+      .sort(function (a, b) { return (b.no + b.mentions) - (a.no + a.mentions) || b.no - a.no || a.title.localeCompare(b.title); });
+    var times = {};
+    s.forEach(function (r) { if (r.q5) times[r.q5] = (times[r.q5] || 0) + 1; });
+    var ck = data.fbCheckin;
+    return {
+      surveys: s.length, finished: finishedN,
+      responseRate: finishedN ? Math.min(100, Math.round(100 * s.length / finishedN)) : null,
+      prepared: avg('q1'), easy: avg('q2'), helped: helped, time: times, modules: ranked,
+      wishes: s.map(function (r) { return r.q6; }).filter(String),
+      changes: s.map(function (r) { return r.q7; }).filter(String),
+      followUps: s.filter(function (r) { return r.followUp === 'Yes'; }).map(function (r) { return { name: r.name, q6: r.q6, q7: r.q7 }; }),
+      checkins: ck.length,
+      checkinPrepared: ck.length ? Math.round(10 * ck.reduce(function (a, r) { return a + r.q1; }, 0) / ck.length) / 10 : null,
+      checkinMissing: ck.map(function (r) { return r.q2; }).filter(String),
+      rewatch: ck.reduce(function (o, r) { if (r.q3) o[r.q3] = (o[r.q3] || 0) + 1; return o; }, {}),
+    };
+  }
+
+  function csvCell(v) {
+    var t = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // never let a cell run as a formula when the CSV is opened
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  function csv(rows) { return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'); }
+
+  return { summarize: summarize, view: view, reminders: reminders, feedback: feedback, csv: csv, FILTERS: FILTERS, SORTS: SORTS };
+})();
+</script>
