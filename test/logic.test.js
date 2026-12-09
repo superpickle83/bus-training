@@ -116,4 +116,23 @@ assert.deepStrictEqual(run('matchNames_(__dup, "sam k")').map(x => x.label), ['S
 assert.strictEqual(run(`matchNames_(__st, 'a')`).length, 0, 'one letter returns nothing');
 assert(!JSON.stringify(m).includes('@'), 'no email in search results');
 
+
+// ── Stage 7b: survey + check-in validation ──
+const sv = a => { ctx.__a = a; return run('surveyRow_(__a, "S1", "2027-06-01")'); };
+const good = { q1: 4, q2: 5, q3: 'Videos', q4: ['None'], q5: '30–60', q6: 'More on drop-offs', q7: '', followUp: 'No' };
+let r = sv(good);
+assert(r && r.length === 10 && r[9] === '', 'anonymous unless follow-up = Yes');
+assert(sv(Object.assign({}, good, { followUp: 'Yes' }))[9] === 'S1', 'staffId attached only on Yes');
+assert(sv(Object.assign({}, good, { q1: 6 })) === null, 'scale capped at 5');
+assert(sv(Object.assign({}, good, { q1: 2.5 })) === null, 'whole numbers only');
+assert(sv(Object.assign({}, good, { q3: 'Other' })) === null, 'q3 from the fixed list');
+assert(sv(Object.assign({}, good, { q4: ['None', 'p2-gps'] })) === null, '"None" is exclusive');
+assert(sv(Object.assign({}, good, { q4: ['<script>'] })) === null, 'q4 module ids only');
+assert(sv(Object.assign({}, good, { q4: [] })) === null, 'q4 required');
+assert(sv(Object.assign({}, good, { followUp: 'Maybe' })) === null, 'follow-up Yes/No only');
+assert(sv(Object.assign({}, good, { q6: 'x'.repeat(900) }))[6].length === 500, 'free text capped at 500');
+ctx.__a = { q1: 3, q2: 'The bus broke down', q3: 'p2-whatif' };
+assert(run('checkinRow_(__a, "2027-07-09")').length === 4, 'check-in ok');
+ctx.__a = { q1: 0 }; assert(run('checkinRow_(__a, "x")') === null, 'check-in needs a 1–5 rating');
+ctx.__a = { q1: 3, q3: 'bad id!' }; assert(run('checkinRow_(__a, "x")') === null, 'check-in module id validated');
 console.log('all logic tests passed');

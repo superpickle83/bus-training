@@ -7,7 +7,11 @@ Separate from Bus Comms: never calls `buses.deerkilldaycamp.com`, Twilio, or any
 ## Layout
 - `index.html`, `config.js` — site shell (all URLs relative: works at `/bus-training/` and at a subdomain root)
 - `apps-script/` — `Roster.gs` (Stage 1: links + "Training" menu), `Api.gs` (Stage 2: sign-in), `appsscript.json`
-- `test/logic.test.js` — offline tests for the Stage 1/2 logic (`node test/logic.test.js`)
+- `content.js` (pilot module) + `content2.js` (every other module) — check questions, Part 1 reading cards built from the four slide decks (a `note` = 2027 correction), and the Arrivals practice drills
+- `videos/<module>.script.json` — draft narration scripts; the player shows them in place of a video that isn't rendered yet (preview mode can mark it watched to try the rest of the module)
+- `checkin.html` — two-week check-in (no sign-in, anonymous); text its link around week 2 of camp
+- `test/logic.test.js` — offline tests for the Apps Script logic (`node test/logic.test.js`)
+- `test/content.test.js` — content checks + browser flows: cards, checks, drills, script placeholder, survey, check-in
 - `scripts/secret-scan.js`, `scripts/install-hooks.sh`
 
 ## Apps Script setup (one time)
@@ -19,3 +23,12 @@ Separate from Bus Comms: never calls `buses.deerkilldaycamp.com`, Twilio, or any
 
 ## Custom domain (not yet)
 Do not add a `CNAME` file or set the custom domain in Pages settings until `training.deerkilldaycamp.com` resolves to GitHub.
+
+## Preview links (sample data, nothing saved)
+- New counselor, just starting: `?preview=0&path=new` · halfway: `?preview=mid&path=new` · finished (survey prompt): `?preview=full&path=new`
+- Returning counselor: add `&path=returning`
+- Two-week check-in: `checkin.html?preview`
+
+## Apps Script update needed after the Dec 2026 survey change
+`Api.gs` gained `survey` and `checkin` actions. Paste the new `Api.gs` into the Apps Script project, then
+Deploy → Manage deployments → edit the existing deployment → Version: New version. (Not a new deployment.)

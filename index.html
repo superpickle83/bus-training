@@ -72,6 +72,29 @@
   .vrow { display:flex; justify-content:space-between; align-items:center; }
   [hidden] { display:none !important; }
   .banner { background:var(--gold); color:var(--purple); text-align:center; font-weight:700; font-size:13px; padding:4px; }
+  .soon { text-align:center; background:var(--purple-light); border-radius:10px; padding:14px 12px; }
+  .soonicon { font-size:28px; }
+  .scenes { margin:10px 0 0; padding-left:22px; font-size:14px; }
+  .scenes li { margin:0 0 8px; }
+  .scenes b { display:block; }
+  .cardface { min-height:300px; background:#fff; border:2px solid var(--purple-light); border-radius:12px; padding:14px 16px; touch-action:pan-y; user-select:none; }
+  .cardface h3 { margin:0 0 8px; color:var(--purple); font-size:18px; }
+  .cardface ul { margin:0; padding-left:20px; font-size:15px; line-height:1.45; }
+  .cardface li { margin-bottom:6px; }
+  .dots { display:flex; justify-content:center; gap:6px; margin:10px 0 4px; }
+  .dots i { width:8px; height:8px; border-radius:50%; background:var(--border); }
+  .dots i.seen { background:#C4B5DD; } .dots i.on { background:var(--purple); }
+  .nav { background:var(--purple-light); color:var(--purple-dark); }
+  .nav.fwd { background:var(--purple); color:#fff; }
+  .nav:disabled, .primary:disabled { opacity:.45; cursor:default; }
+  .matchrow { border:2px solid var(--border); border-radius:8px; padding:8px; margin-top:8px; }
+  .matchrow.wrong { border-color:#FCA5A5; background:#FEF2F2; } .matchrow.right { border-color:#86EFAC; background:var(--green-light); }
+  .matchrow .ml { font-weight:700; font-size:14px; margin-bottom:6px; }
+  .matchrow .mc { display:flex; flex-wrap:wrap; gap:6px; }
+  .chipbtn { min-height:40px; padding:0 10px; font-size:13px; background:#fff; color:var(--purple-dark); border:1px solid var(--border); }
+  .chipbtn[aria-pressed=true] { background:var(--purple); color:#fff; border-color:var(--purple); }
+  .ordered { margin:0 0 6px; padding-left:22px; font-weight:600; color:#166534; }
+  .ordered li { padding:4px 0; }
 </style>
 </head>
 <body>
@@ -119,6 +142,7 @@
 <script src="config.js"></script>
 <script src="modules.js"></script>
 <script src="content.js"></script>
+<script src="content2.js"></script>
 <script src="player.js"></script>
 <script>
 (function () {
@@ -246,7 +270,9 @@
     if (!sm.next) {
       body.append(h('div', { class: 'card next' }, h('h2', {}, '🎉 You finished!'),
         h('p', { class: 'note' }, `All ${N} required modules are done. Show your certificate at orientation check-in.`),
-        h('button', { class: 'primary', onclick: () => go('/certificate') }, 'View my certificate')));
+        h('button', { class: 'primary', onclick: () => go('/certificate') }, 'View my certificate'),
+        st.surveySubmitted ? h('p', { class: 'note', style: 'margin:10px 0 0;text-align:center' }, 'Thanks for your feedback!')
+          : h('button', { class: 'primary', style: 'background:var(--purple);color:#fff', onclick: () => go('/survey') }, 'Share feedback (about 2 min)')));
     } else {
       const m = sm.next, started = m.steps.some(s => stepDone(sm.p, m, s));
       const curStep = m.steps.find(s => !stepDone(sm.p, m, s));
@@ -305,6 +331,7 @@
         h('p', { class: 'note' }, 'Show this screen at orientation check-in.')));
       return;
     }
+    if (route === '/survey') return renderSurvey(d);
     const m = /^\/m\/([a-z0-9-]+)$/.exec(route);
     const mod = m && sm.mods.find(x => x.id === m[1]);
     if (!mod) return go('/');
@@ -317,7 +344,68 @@
         h('button', { class: 'primary', onclick: markWhatsNew }, isDone(sm.p, mod) ? 'Back' : 'I’ve read this')));
       return;
     }
-    window.TrainPlayer.render(d, { h, mod, st: state, go, rerender: () => renderDetail(route), api });
+    window.TrainPlayer.render(d, { h, mod, st: state, go, rerender: () => renderDetail(route), api, preview: !!PREVIEW });
+  }
+
+  // ── end-of-course survey (optional; anonymous unless Q8 = Yes) ──
+  const HELPED = ['Slides cards', 'Videos', 'Check questions', 'Practice bus app', 'Attendance practice', 'Drop-off scenarios'];
+  const TIMES = ['Under 30 min', '30–60', '60–90', 'Over 90'];
+  function renderSurvey(d) {
+    if (state.surveySubmitted) return go('/');
+    const a = { q4: [] };
+    const seg = (key, values, labels) => {
+      const box = h('div', { class: 'seg', role: 'radiogroup' });
+      values.forEach((v, i) => box.append(h('button', { 'aria-pressed': 'false', role: 'radio', 'aria-checked': 'false', onclick: e => {
+        a[key] = v; [...box.children].forEach(b => { const on = b === e.currentTarget; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); });
+      } }, labels ? labels[i] : String(v))));
+      return box;
+    };
+    const list = (key, values) => {
+      const box = h('div', {});
+      values.forEach(v => box.append(h('button', { class: 'chipbtn', style: 'margin:0 6px 6px 0', 'aria-pressed': 'false', onclick: e => {
+        a[key] = v; [...box.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      } }, v)));
+      return box;
+    };
+    const mods = window.TRAIN_MODULES.map(m => [m.id, m.title]).concat([['None', 'None']]);
+    const modBox = h('div', {});
+    mods.forEach(([id, title]) => modBox.append(h('button', { class: 'chipbtn', style: 'margin:0 6px 6px 0', 'aria-pressed': 'false', onclick: e => {
+      const b = e.currentTarget;
+      if (id === 'None') a.q4 = a.q4.includes('None') ? [] : ['None'];
+      else { a.q4 = a.q4.filter(x => x !== 'None'); a.q4 = a.q4.includes(id) ? a.q4.filter(x => x !== id) : a.q4.concat(id); }
+      [...modBox.children].forEach((c, i) => c.setAttribute('aria-pressed', String(a.q4.includes(mods[i][0]))));
+    } }, title)));
+    const ta = id => h('textarea', { id, maxlength: '500', rows: '3', style: 'width:100%;font:inherit;padding:8px;border:2px solid var(--border);border-radius:8px' });
+    const lab = (n, text, opt) => h('label', {}, `${n}. ${text}`, opt ? h('span', { class: 'note', style: 'font-weight:400' }, ' (optional)') : null);
+    const err = h('div', { class: 'err', role: 'alert' });
+    const send = h('button', { class: 'primary' }, 'Send feedback');
+    send.addEventListener('click', async () => {
+      a.q6 = $('sv6').value; a.q7 = $('sv7').value;
+      const missing = !a.q1 || !a.q2 || !a.q3 || !a.q4.length || !a.q5 || !a.followUp;
+      if (missing) { err.textContent = 'Please answer questions 1–5 and 8. Questions 6 and 7 are optional.'; return; }
+      err.textContent = ''; send.disabled = true;
+      if (PREVIEW) { state.surveySubmitted = true; return go('/'); }
+      try {
+        const r = await call('survey', { session: session.token, answers: a });
+        if (r.ok) { state.surveySubmitted = true; return go('/'); }
+        err.textContent = 'Something went wrong. Please check your answers and try again.';
+      } catch (e) { err.textContent = 'Couldn’t send — check your connection and try again.'; }
+      send.disabled = false;
+    });
+    d.append(backBtn(), h('div', { class: 'card' },
+      h('h2', {}, 'How did the training go?'),
+      h('p', { class: 'note' }, 'About 2 minutes. Your answers are anonymous unless you say yes to question 8.'),
+      lab(1, 'How prepared do you feel to be a bus counselor this summer?'), seg('q1', [1, 2, 3, 4, 5]),
+      h('div', { class: 'note', style: 'display:flex;justify-content:space-between' }, h('span', {}, 'Not at all'), h('span', {}, 'Very')),
+      lab(2, 'How easy was this training to use on your phone?'), seg('q2', [1, 2, 3, 4, 5]),
+      h('div', { class: 'note', style: 'display:flex;justify-content:space-between' }, h('span', {}, 'Hard'), h('span', {}, 'Very easy')),
+      lab(3, 'Which part helped you most?'), list('q3', HELPED),
+      lab(4, 'Which modules were confusing or need work?'), h('div', { class: 'note', style: 'margin:-2px 0 6px' }, 'Pick any, or “None”.'), modBox,
+      lab(5, 'About how long did the whole training take?'), list('q5', TIMES),
+      lab(6, 'What’s one thing you wish you’d learned before your first day?', true), ta('sv6'),
+      lab(7, 'Anything else we should change?', true), ta('sv7'),
+      lab(8, 'Okay for Dennis to follow up with you?'), seg('followUp', ['No', 'Yes'], ['No', 'Yes — attach my name']),
+      err, send));
   }
 
   // Preview mode answers locally (nothing is saved); otherwise every call goes to the Apps Script API.
@@ -377,7 +465,7 @@
     const progress = [];
     mods.slice(0, count).forEach(m => m.steps.forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-20T12:00:00Z' })));
     if (PREVIEW === 'mid') progress.push({ moduleId: mods[count].id, step: mods[count].steps[0], status: 'done', completedAt: '2027-05-21T12:00:00Z' });
-    return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, bus: '7', progress, dueDate: '2027-06-19',
+    return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, bus: '7', progress, dueDate: '2027-06-19', surveySubmitted: false,
       whatsnew: [{ item: '"All Done" button', description: 'Tap it after the last drop-off.', moduleId: 'p2-alldone' },
                  { item: 'Staff absence procedure', description: 'Form always; under 24 hours also call or text.', moduleId: 'p1-welcome' },
                  { item: 'Failed texts stay in the box', description: 'A text that does not send stays in the box so you can resend it.', moduleId: 'p2-texting', section: 'scene6' }] };

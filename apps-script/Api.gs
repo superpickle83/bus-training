@@ -29,6 +29,8 @@ function handle_(req) {
     case 'step':     return step_(req);
     case 'answer':   return answer_(req);
     case 'rate':     return rate_(req);
+    case 'survey':   return survey_(req);
+    case 'checkin':  return checkin_(req);
     default:         return { ok: false, error: 'unknown_action' };
   }
 }
@@ -249,5 +251,71 @@ function openEvent_(req) {
   var s = verifySession_(req.session);
   if (!s) return { ok: false, error: 'session' };
   logEvent_(s.staffId, 'open');
+  return { ok: true };
+}
+
+// ── Stage 7b: end-of-course survey + two-week check-in ────
+
+var SURVEY_HELPED = ['Slides cards', 'Videos', 'Check questions', 'Practice bus app', 'Attendance practice', 'Drop-off scenarios'];
+var SURVEY_TIME = ['Under 30 min', '30–60', '60–90', 'Over 90'];
+var CHECKIN_HOURLY_CAP = 300;
+
+function clip_(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001F]+/g, ' ').trim().slice(0, 500); }
+function scale5_(v) { var n = Number(v); return n >= 1 && n <= 5 && Math.round(n) === n ? n : null; }
+
+// Pure validation (unit-tested offline). Returns the row to store, or null if the answers are malformed.
+function surveyRow_(a, staffId, at) {
+  var q1 = scale5_(a.q1), q2 = scale5_(a.q2);
+  if (!q1 || !q2) return null;
+  if (SURVEY_HELPED.indexOf(String(a.q3)) < 0) return null;
+  var q4 = Array.isArray(a.q4) ? a.q4.map(String) : [];
+  if (!q4.length || q4.some(function (m) { return m !== 'None' && !/^[a-z0-9-]{2,30}$/.test(m); })) return null;
+  if (q4.indexOf('None') >= 0 && q4.length > 1) return null;
+  if (SURVEY_TIME.indexOf(String(a.q5)) < 0) return null;
+  if (a.followUp !== 'Yes' && a.followUp !== 'No') return null;
+  // Anonymous unless the person said Yes to a follow-up.
+  return [at, q1, q2, String(a.q3), q4.join(','), String(a.q5), clip_(a.q6), clip_(a.q7), a.followUp, a.followUp === 'Yes' ? staffId : ''];
+}
+function checkinRow_(a, at) {
+  var q1 = scale5_(a.q1);
+  if (!q1) return null;
+  var q3 = String(a.q3 || '');
+  if (q3 && !/^[a-z0-9-]{2,30}$/.test(q3)) return null;
+  return [at, q1, clip_(a.q2), q3];
+}
+
+function setStaffField_(staffId, field, value) {
+  var sh = ss_().getSheetByName(TRAIN.TAB_STAFF);
+  var n = sh.getLastRow() - 1, col = TRAIN.STAFF_HEADERS.indexOf(field);
+  if (n < 1 || col < 0) return;
+  var ids = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === staffId) { sh.getRange(i + 2, col + 1).setValue(value); return; }
+}
+
+function survey_(req) {
+  var s = verifySession_(req.session);
+  if (!s) return { ok: false, error: 'session' };
+  if (s.surveySubmitted === 'Yes') return { ok: true, already: true };
+  // Date only (no time) so an anonymous row can't be matched to someone's activity times in T_Events.
+  var row = surveyRow_(req.answers || {}, s.staffId, todayKey_());
+  if (!row) return { ok: false, error: 'bad_request' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ss_().getSheetByName(TRAIN.TAB_FB_SURVEY).appendRow(row);
+    setStaffField_(s.staffId, 'surveySubmitted', 'Yes'); // separate flag: the survey row itself stays anonymous
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+// No sign-in by design (texted around week 2 of camp). Fully anonymous; throttled.
+function checkin_(req) {
+  var c = CacheService.getScriptCache();
+  var n = Number(c.get('g_checkin')) || 0;
+  if (n >= CHECKIN_HOURLY_CAP) return { ok: false, error: 'busy' };
+  c.put('g_checkin', String(n + 1), 3600);
+  var row = checkinRow_(req.answers || {}, todayKey_());
+  if (!row) return { ok: false, error: 'bad_request' };
+  ss_().getSheetByName(TRAIN.TAB_FB_CHECKIN).appendRow(row);
   return { ok: true };
 }

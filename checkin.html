@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bus Counselor Check-in — Deerkill</title>
+<style>
+  :root { --purple:#462770; --purple-dark:#1E1040; --purple-light:#EDE8F5; --gold:#F5A623; --cream:#FAF8F3; --border:#E5E0D8; --ink:#1A1A1A; --muted:#7A7268; --green-light:#DCFCE7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; background:var(--cream); color:var(--ink); }
+  header { background:var(--purple); color:#fff; padding:14px 16px 12px; }
+  header h1 { margin:0; font-size:19px; } header p { margin:2px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:480px; margin:0 auto; padding:12px 14px 24px; }
+  .card { background:#fff; border:2px solid var(--border); border-radius:10px; padding:14px; }
+  .note { font-size:13px; color:var(--muted); }
+  label { display:block; font-weight:700; margin:14px 0 6px; }
+  button { font:inherit; font-weight:700; min-height:44px; padding:0 16px; border-radius:8px; border:none; cursor:pointer; }
+  .seg { display:flex; gap:8px; } .seg button { flex:1; background:var(--purple-light); color:var(--purple-dark); }
+  .seg button[aria-pressed=true] { background:var(--purple); color:#fff; }
+  textarea, select { width:100%; font:inherit; padding:10px; border:2px solid var(--border); border-radius:8px; background:#fff; }
+  .primary { background:var(--gold); color:var(--purple); width:100%; margin-top:16px; }
+  .err { color:#B91C1C; font-weight:600; margin-top:8px; }
+  .good { background:var(--green-light); border:1px solid #86EFAC; color:#166534; padding:12px; border-radius:8px; font-weight:600; }
+  .banner { background:var(--gold); color:var(--purple); text-align:center; font-weight:700; font-size:13px; padding:4px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="banner" id="previewBanner" hidden>Preview — nothing is sent</div>
+<header><h1>Two-week check-in</h1><p>Deerkill bus counselors · about 1 minute · anonymous</p></header>
+<main>
+  <div class="card" id="form">
+    <p class="note" style="margin-top:0">You’ve been riding for a couple of weeks now. Tell us how the training held up. We don’t ask for your name.</p>
+    <label>1. Did the training prepare you for the real bus?</label>
+    <div class="seg" id="q1" role="radiogroup"></div>
+    <div class="note" style="display:flex;justify-content:space-between;margin-top:4px"><span>Not at all</span><span>Very well</span></div>
+    <label for="q2">2. What happened on the bus that the training didn’t cover? <span class="note" style="font-weight:400">(optional)</span></label>
+    <textarea id="q2" maxlength="500" rows="4"></textarea>
+    <label for="q3">3. Which module would you tell a new counselor to rewatch? <span class="note" style="font-weight:400">(optional)</span></label>
+    <select id="q3"><option value="">— Pick one —</option></select>
+    <button class="primary" id="send">Send</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+  <div class="good" id="thanks" hidden>Thank you! Your answers help us make next summer’s training better.</div>
+</main>
+<script src="config.js"></script>
+<script src="modules.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const PREVIEW = new URLSearchParams(location.search).has('preview');
+  if (PREVIEW) $('previewBanner').hidden = false;
+  let q1 = null;
+  [1, 2, 3, 4, 5].forEach(n => {
+    const b = document.createElement('button');
+    b.textContent = String(n); b.setAttribute('aria-pressed', 'false'); b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => { q1 = n; [...$('q1').children].forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    $('q1').append(b);
+  });
+  window.TRAIN_MODULES.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.title; $('q3').append(o); });
+  $('send').addEventListener('click', async () => {
+    if (!q1) { $('err').textContent = 'Please answer question 1.'; return; }
+    $('err').textContent = ''; $('send').disabled = true;
+    const answers = { q1, q2: $('q2').value, q3: $('q3').value };
+    const done = () => { $('form').hidden = true; $('thanks').hidden = false; };
+    if (PREVIEW) return done();
+    try {
+      const r = await fetch(window.TRAIN_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'checkin', answers }) }).then(x => x.json());
+      if (r.ok) return done();
+      $('err').textContent = r.error === 'busy' ? 'Lots of answers right now. Please try again in a few minutes.' : 'Something went wrong. Please try again.';
+    } catch (e) { $('err').textContent = 'Couldn’t send — check your connection and try again.'; }
+    $('send').disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

@@ -46,19 +46,19 @@
 
     if (complete) return completePanel(body, env, mod);
     if (testFirst) return checkPanel(body, env, content, { mode: 'testout', sections, wholeChanged, eligible, mediaStep, sectionsList: sections, ui });
-    if (!mediaDone) return watchPanel(body, env, mod, { chaptersOnly, sections, mediaStep });
-    return checkPanel(body, env, content, { mode: 'normal', sections, wholeChanged, mediaStep, ui });
+    if (!mediaDone) return mediaStep === 'read' ? readPanel(body, env, mod, content) : watchPanel(body, env, mod, { chaptersOnly, sections, mediaStep });
+    if (!checkDone) return checkPanel(body, env, content, { mode: 'normal', sections, wholeChanged, mediaStep, ui });
+    return doPanel(body, env, mod, content);
   }
 
   // ── Watch ─────────────────────────────────────────────
   function watchPanel(body, env, mod, o) {
     const { h } = env;
     const base = (window.TRAIN_CONTENT[mod.id] || {}).video;
-    if (o.mediaStep === 'read') { body.append(h('p', { class: 'note' }, 'The reading cards for this module are still being built.')); return; }
     body.append(h('div', { class: 'note' }, 'Loading video…'));
-    loadMeta(mod.id).then(meta => {
+    loadMeta(mod.id).then(async meta => {
       body.textContent = '';
-      if (!meta) { body.append(h('p', { class: 'note' }, 'This video isn’t available yet.')); return; }
+      if (!meta) return scriptPlaceholder(body, env, mod);
       const ranges = o.chaptersOnly
         ? meta.scenes.filter(s => o.sections.includes(s.id)).map(s => [s.start, s.end])
         : [[0, meta.duration]];
@@ -200,6 +200,172 @@
     show();
   }
 
+  // ── Video not rendered yet: show the draft script ─────
+  // Live: read-only (the Watch step can't be completed without the real video).
+  // Preview (?preview=): a clearly labeled button marks it watched so the rest of the module can be tried.
+  async function scriptPlaceholder(body, env, mod) {
+    const { h } = env;
+    let script = null;
+    try { const r = await fetch(`videos/${mod.id}.script.json`); if (r.ok) script = await r.json(); } catch (e) {}
+    body.append(h('div', { class: 'soon' }, h('div', { class: 'soonicon', 'aria-hidden': 'true' }, '🎬'),
+      h('b', {}, 'Video coming soon'), h('div', { class: 'note' }, 'This video is still being made. Here’s what it will cover.')));
+    if (script && script.scenes) {
+      body.append(h('ol', { class: 'scenes' }, script.scenes.map(s => h('li', {}, h('b', {}, s.title), h('span', {}, s.text)))));
+    }
+    if (env.preview) {
+      body.append(h('button', { class: 'primary', onclick: async () => {
+        const res = await env.api('step', { moduleId: mod.id, step: 'watch' }); if (res.ok) env.rerender();
+      } }, 'Preview only: mark as watched'));
+    }
+  }
+
+  // ── Read: phone-sized cards from the Part 1 slides ────
+  function cardsViewer(env, cards, onLastReached) {
+    const { h } = env;
+    let i = 0, reachedEnd = false;
+    const wrap = h('div', { class: 'cards' });
+    const face = h('div', { class: 'cardface', 'aria-live': 'polite' });
+    const count = h('span', { class: 'note' });
+    const dots = h('div', { class: 'dots', 'aria-hidden': 'true' }, cards.map(() => h('i', {})));
+    const prev = h('button', { class: 'nav', 'aria-label': 'Previous card' }, '‹ Back');
+    const next = h('button', { class: 'nav fwd', 'aria-label': 'Next card' }, 'Next ›');
+    const show = () => {
+      const c = cards[i];
+      face.textContent = '';
+      face.append(h('h3', {}, c.title), h('ul', {}, c.points.map(t => h('li', {}, t))));
+      if (c.note) face.append(h('div', { class: 'newbox' }, h('span', { class: 'tag' }, 'Note for 2027'), ' ', c.note));
+      count.textContent = `Card ${i + 1} of ${cards.length}`;
+      [...dots.children].forEach((d, k) => d.className = k === i ? 'on' : k < i ? 'seen' : '');
+      prev.disabled = i === 0; next.disabled = i === cards.length - 1;
+      if (i === cards.length - 1 && !reachedEnd) { reachedEnd = true; onLastReached(); }
+    };
+    prev.addEventListener('click', () => { if (i > 0) { i--; show(); } });
+    next.addEventListener('click', () => { if (i < cards.length - 1) { i++; show(); } });
+    let x0 = null;
+    face.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    face.addEventListener('pointerup', e => {
+      if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+      if (dx < -40 && i < cards.length - 1) { i++; show(); } else if (dx > 40 && i > 0) { i--; show(); }
+    });
+    wrap.append(face, dots, h('div', { class: 'vrow' }, prev, count, next));
+    show();
+    return wrap;
+  }
+
+  function readPanel(body, env, mod, content) {
+    const { h } = env;
+    if (!content.cards || !content.cards.length) { body.append(h('p', { class: 'note' }, 'The reading cards for this module are still being built.')); return; }
+    const finish = h('button', { class: 'primary', disabled: true }, 'Read to the last card to continue');
+    finish.addEventListener('click', async () => {
+      finish.disabled = true;
+      const res = await env.api('step', { moduleId: mod.id, step: 'read' });
+      if (res.ok) env.rerender(); else { finish.disabled = false; body.append(h('div', { class: 'err' }, 'Couldn’t save your progress — check your connection and try again.')); }
+    });
+    body.append(h('p', { class: 'note' }, 'Swipe or tap Next to read each card.'),
+      cardsViewer(env, content.cards, () => { finish.disabled = false; finish.textContent = 'I’ve read these cards'; }), finish);
+  }
+
+  // ── Do: practice drills ───────────────────────────────
+  function doPanel(body, env, mod, content) {
+    const { h } = env;
+    const drills = content.practice || [];
+    const save = async () => {
+      const res = await env.api('step', { moduleId: mod.id, step: 'do' });
+      if (res.ok) env.rerender(); else body.append(h('div', { class: 'err' }, 'Couldn’t save your progress — check your connection and try again.'));
+    };
+    if (!drills.length) {
+      body.append(h('div', { class: 'soon' }, h('div', { class: 'soonicon', 'aria-hidden': 'true' }, '🛠️'),
+        h('b', {}, 'Practice coming soon'), h('div', { class: 'note' }, 'The hands-on practice for this module is still being built.')));
+      if (env.preview) body.append(h('button', { class: 'primary', onclick: save }, 'Preview only: mark practice done'));
+      return;
+    }
+    let di = 0;
+    const host = h('div', {});
+    body.append(h('p', { class: 'note' }, 'Practice time! Wrong answers are okay — keep trying until each one is right.'), host);
+    const nextDrill = () => { di++; run(); };
+    const run = () => {
+      host.textContent = '';
+      if (di >= drills.length) {
+        host.append(h('div', { class: 'good' }, '✓ Practice complete!'), h('button', { class: 'primary', onclick: save }, 'Finish'));
+        return;
+      }
+      const d = drills[di];
+      host.append(h('div', { class: 'note' }, `Practice ${di + 1} of ${drills.length}`), h('h3', { style: 'margin:4px 0 8px' }, d.title));
+      const box = h('div', {}); host.append(box);
+      ({ match: matchDrill, order: orderDrill, scenario: scenarioDrill })[d.type](box, env, d, nextDrill, di + 1 < drills.length);
+    };
+    run();
+  }
+  const doneBtn = (h, more, onNext) => h('button', { class: 'primary', onclick: onNext }, more ? 'Next practice' : 'Done');
+
+  function matchDrill(box, env, d, onNext, more) {
+    const { h } = env;
+    const picks = {};
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt));
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' });
+    const rows = d.items.map((it, k) => {
+      const btns = d.choices.map(c => h('button', { class: 'chipbtn', 'aria-pressed': 'false', onclick: () => {
+        picks[k] = c; btns.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === c))); row.classList.remove('wrong'); } }, c));
+      const row = h('div', { class: 'matchrow' }, h('div', { class: 'ml' }, it.label), h('div', { class: 'mc' }, btns));
+      return row;
+    });
+    const check = h('button', { class: 'primary' }, 'Check my answers');
+    check.addEventListener('click', () => {
+      let wrong = 0;
+      d.items.forEach((it, k) => { const ok = picks[k] === it.answer; rows[k].classList.toggle('wrong', !ok); rows[k].classList.toggle('right', ok); if (!ok) wrong++; });
+      fb.textContent = '';
+      if (wrong) { fb.append(h('div', { class: 'bad' }, `${wrong} to fix — the ones outlined in red. Try again.`)); return; }
+      rows.forEach(r => r.querySelectorAll('button').forEach(b => b.disabled = true));
+      check.remove(); fb.append(h('div', { class: 'good' }, '✓ All correct!'), doneBtn(h, more, onNext));
+    });
+    box.append(...rows, check, fb);
+  }
+
+  function orderDrill(box, env, d, onNext, more) {
+    const { h } = env;
+    const shuffled = d.steps.map((s, k) => ({ s, k }));
+    for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    if (shuffled.every((x, i) => x.k === i)) shuffled.push(shuffled.shift()); // never start already in order
+    let nextK = 0;
+    const done = h('ol', { class: 'ordered' });
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' });
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), done);
+    const pool = h('div', {});
+    shuffled.forEach(x => {
+      const b = h('button', { class: 'opt' }, x.s);
+      b.addEventListener('click', () => {
+        fb.textContent = '';
+        if (x.k === nextK) {
+          nextK++; b.remove(); done.append(h('li', {}, x.s));
+          if (nextK === d.steps.length) fb.append(h('div', { class: 'good' }, '✓ That’s the right order!'), doneBtn(h, more, onNext));
+        } else {
+          b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 600);
+          fb.append(h('div', { class: 'bad' }, `Not yet — what comes ${nextK === 0 ? 'first' : 'next'}?`));
+        }
+      });
+      pool.append(b);
+    });
+    box.append(pool, fb);
+  }
+
+  function scenarioDrill(box, env, d, onNext, more) {
+    const { h } = env;
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' });
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.text));
+    const opts = d.options.map(op => {
+      const b = h('button', { class: 'opt' }, h('b', {}, op.k + '  '), op.t);
+      b.addEventListener('click', () => {
+        fb.textContent = '';
+        if (op.k === d.correct) {
+          b.classList.add('right'); opts.forEach(x => x.disabled = true);
+          fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, onNext));
+        } else { b.classList.add('wrong'); b.disabled = true; fb.append(h('div', { class: 'bad' }, 'Not quite — ' + (op.note || 'try another answer.'))); }
+      });
+      return b;
+    });
+    box.append(...opts, fb);
+  }
+
   // ── Done + rating ─────────────────────────────────────
   function completePanel(body, env, mod) {
     const { h } = env;
@@ -225,6 +391,11 @@
         const meta = await loadMeta(mod.id);
         if (meta) { again.textContent = ''; again.append(videoPlayer(env, window.TRAIN_CONTENT[mod.id].video, [[0, meta.duration]], () => {}, false)); }
       } }, done_(env, mod) ? 'Watch anyway' : 'Watch the video again'), again);
+    }
+    const cards = mod.steps.includes('read') && ((window.TRAIN_CONTENT[mod.id] || {}).cards || []);
+    if (cards && cards.length) {
+      const again = h('div', {});
+      body.append(h('button', { class: 'link', onclick: () => { again.textContent = ''; again.append(cardsViewer(env, cards, () => {})); } }, 'Review the cards'), again);
     }
     body.append(h('button', { class: 'primary', onclick: () => env.go('/') }, 'Back to my training'));
   }
