@@ -1,0 +1,55 @@
+{
+  "id": "p2-help",
+  "title": "Troubleshooting, etiquette & reaching camp",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Reaching camp",
+      "text": "Need camp? Tap Camp on the bottom bar to call the office or text camp.",
+      "onScreen": "🏕 Camp → 📞 Call Camp / 💬 Text Camp"
+    },
+    {
+      "n": 2,
+      "title": "Call or text",
+      "text": "Calls go to the camp office. Texts go to the counselor text line. It's text only, so don't call it.",
+      "onScreen": "845-354-1466 and 845-418-3337"
+    },
+    {
+      "n": 3,
+      "title": "Families can't reply",
+      "text": "Families can't text you back through Bus Comms. If they reply, they're asked to call camp, and camp passes along anything you need to know.",
+      "onScreen": "Parent reply → auto-reply pointing to the camp office"
+    },
+    {
+      "n": 4,
+      "title": "Good texting",
+      "text": "Keep texts short, kind and about the bus. Never share one camper's news with another family. Bus Comms only sends from 7 AM to 6:30 PM on camp days, and until 9 PM on Late Nights.",
+      "onScreen": "Good vs. not-so-good example texts"
+    },
+    {
+      "n": 5,
+      "title": "Text didn't send?",
+      "text": "Text didn't send? It stays in the box. Tap the arrow again when you have signal.",
+      "onScreen": "\"… your text is still in the box\""
+    },
+    {
+      "n": 6,
+      "title": "Signed out or no alerts?",
+      "text": "Signed out? Log back in with your PIN. Not getting alerts? Make sure the app is on your home screen and notifications are allowed.",
+      "onScreen": "\"Session expired — please log in again\"; notification settings"
+    },
+    {
+      "n": 7,
+      "title": "Going to be absent?",
+      "text": "Going to be absent? Always fill out the staff absence form. If it's less than 24 hours away, also call or text camp. The form alone isn't enough.",
+      "onScreen": "Absence form + Call / Text"
+    },
+    {
+      "n": 8,
+      "title": "We're here",
+      "text": "When in doubt, call camp. We're always here to help!",
+      "onScreen": "Camp office, waving staff"
+    }
+  ]
+}

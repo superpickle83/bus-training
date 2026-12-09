@@ -1,0 +1,55 @@
+{
+  "id": "p2-login",
+  "title": "Welcome & logging in",
+  "duration": 79.42,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Welcome!",
+      "start": 0,
+      "end": 9.45
+    },
+    {
+      "id": "scene2",
+      "title": "Your number stays private",
+      "start": 9.45,
+      "end": 18.25
+    },
+    {
+      "id": "scene3",
+      "title": "Open your link",
+      "start": 18.25,
+      "end": 25.56
+    },
+    {
+      "id": "scene4",
+      "title": "Enter your PIN",
+      "start": 25.56,
+      "end": 39.54
+    },
+    {
+      "id": "scene5",
+      "title": "Add it to your home screen",
+      "start": 39.54,
+      "end": 50.33
+    },
+    {
+      "id": "scene6",
+      "title": "Allow notifications",
+      "start": 50.33,
+      "end": 59.54
+    },
+    {
+      "id": "scene7",
+      "title": "Stay signed in",
+      "start": 59.54,
+      "end": 71.99
+    },
+    {
+      "id": "scene8",
+      "title": "You're ready",
+      "start": 71.99,
+      "end": 79.42
+    }
+  ]
+}

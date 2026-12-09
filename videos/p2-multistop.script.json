@@ -1,0 +1,55 @@
+{
+  "id": "p2-multistop",
+  "title": "Bonus: multi-stop buses",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Many stops",
+      "text": "Some buses pick up at several central stops along the way.",
+      "onScreen": "Route line with stop pins"
+    },
+    {
+      "n": 2,
+      "title": "Two extra tools",
+      "text": "Since families board at different stops, these buses have two extra tools.",
+      "onScreen": "Action bar: 🚏 Message by Stop + 📍 buttons"
+    },
+    {
+      "n": 3,
+      "title": "Message by Stop",
+      "text": "Tap Message by Stop, check the stops you want, type your message, and send. Only families at those stops get it.",
+      "onScreen": "\"Select which stops to include\" → \"Send\""
+    },
+    {
+      "n": 4,
+      "title": "Just one stop",
+      "text": "Running late to one stop? Message just that stop, not the whole bus.",
+      "onScreen": "One stop checked"
+    },
+    {
+      "n": 5,
+      "title": "Location buttons",
+      "text": "The pin buttons send a ready-made update about where your bus is to every family on it, with one tap.",
+      "onScreen": "📍 button → \"✓ … sent to 22 families\""
+    },
+    {
+      "n": 6,
+      "title": "Automatic updates",
+      "text": "On the way home, some updates go out on their own when the bus passes certain spots. You don't need to send those.",
+      "onScreen": "Bus crossing a checkpoint, parent phones lighting up"
+    },
+    {
+      "n": 7,
+      "title": "Everything else",
+      "text": "Everything else works the same: text one family, broadcast to everyone, and check attendance.",
+      "onScreen": "Bus screen"
+    },
+    {
+      "n": 8,
+      "title": "That's multi-stop",
+      "text": "That's multi-stop! Even if you're not on one of these buses, now you know how they work.",
+      "onScreen": "Bus 70 and Bus 71 side by side"
+    }
+  ]
+}

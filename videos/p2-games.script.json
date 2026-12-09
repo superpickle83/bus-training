@@ -1,0 +1,55 @@
+{
+  "id": "p2-games",
+  "title": "Bus Games",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Game on!",
+      "text": "Bus Games turn your ride into a team sport, and every bus plays!",
+      "onScreen": "🎮 Bus Games button"
+    },
+    {
+      "n": 2,
+      "title": "Morning games",
+      "text": "Tuesday through Friday mornings, the game goes live at 8:30. Look for the banner: Today's Games are LIVE.",
+      "onScreen": "\"🎯 Today's Games are LIVE! Tap to play\""
+    },
+    {
+      "n": 3,
+      "title": "You run it",
+      "text": "You hold the phone. Read each question out loud, let your campers shout their answers, and tap your bus's pick.",
+      "onScreen": "Counselor reading, campers cheering in their seats"
+    },
+    {
+      "n": 4,
+      "title": "Submit",
+      "text": "When every question is answered, submit. Your bus earns points for each right answer.",
+      "onScreen": "Submit → points"
+    },
+    {
+      "n": 5,
+      "title": "Scoreboard & answers",
+      "text": "Check the Scoreboard to see where your bus ranks. Today's Answers unlock after your bus submits.",
+      "onScreen": "\"🏆 Scoreboard\" and \"📋 Today's Answers\" tabs"
+    },
+    {
+      "n": 6,
+      "title": "Afternoon Puzzle",
+      "text": "Tuesday through Thursday afternoons, there's an Afternoon Puzzle: Name That Title, with clues to a movie, book or show, or Bus Wordle. Solve it in fewer tries for more points.",
+      "onScreen": "\"🧩 Afternoon Puzzle is LIVE!\" → 🧩 Puzzle tab (NEW tag)"
+    },
+    {
+      "n": 7,
+      "title": "Bonus days",
+      "text": "Watch for Double Points Days, and every Friday the top buses of the week are announced.",
+      "onScreen": "\"DOUBLE POINTS DAY\" banner, 🥇🥈🥉"
+    },
+    {
+      "n": 8,
+      "title": "Keep it fun",
+      "text": "Keep it fun, keep it safe, and keep everyone in their seats. Let's play!",
+      "onScreen": "Bus of happy campers"
+    }
+  ]
+}

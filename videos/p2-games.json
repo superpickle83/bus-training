@@ -1,0 +1,55 @@
+{
+  "id": "p2-games",
+  "title": "Bus Games",
+  "duration": 79.16,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Game on!",
+      "start": 0.01,
+      "end": 8.21
+    },
+    {
+      "id": "scene2",
+      "title": "Morning games",
+      "start": 8.21,
+      "end": 19.36
+    },
+    {
+      "id": "scene3",
+      "title": "You run it",
+      "start": 19.36,
+      "end": 28.9
+    },
+    {
+      "id": "scene4",
+      "title": "Submit",
+      "start": 28.9,
+      "end": 36.88
+    },
+    {
+      "id": "scene5",
+      "title": "Scoreboard & answers",
+      "start": 36.88,
+      "end": 49.79
+    },
+    {
+      "id": "scene6",
+      "title": "Afternoon Puzzle",
+      "start": 49.79,
+      "end": 64
+    },
+    {
+      "id": "scene7",
+      "title": "Bonus days",
+      "start": 64,
+      "end": 71.71
+    },
+    {
+      "id": "scene8",
+      "title": "Keep it fun",
+      "start": 71.71,
+      "end": 79.16
+    }
+  ]
+}

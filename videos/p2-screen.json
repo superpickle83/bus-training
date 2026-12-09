@@ -1,0 +1,55 @@
+{
+  "id": "p2-screen",
+  "title": "Reading your bus screen",
+  "duration": 79.72,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Your bus screen",
+      "start": 0.01,
+      "end": 8.84
+    },
+    {
+      "id": "scene2",
+      "title": "Search",
+      "start": 8.84,
+      "end": 15.24
+    },
+    {
+      "id": "scene3",
+      "title": "Attendance, pinned",
+      "start": 15.24,
+      "end": 24.03
+    },
+    {
+      "id": "scene4",
+      "title": "Today's groups",
+      "start": 24.03,
+      "end": 37.56
+    },
+    {
+      "id": "scene5",
+      "title": "Office",
+      "start": 37.56,
+      "end": 43
+    },
+    {
+      "id": "scene6",
+      "title": "Your tools",
+      "start": 43,
+      "end": 54.92
+    },
+    {
+      "id": "scene7",
+      "title": "The bottom bar",
+      "start": 54.92,
+      "end": 68.32
+    },
+    {
+      "id": "scene8",
+      "title": "Use both",
+      "start": 68.32,
+      "end": 79.72
+    }
+  ]
+}

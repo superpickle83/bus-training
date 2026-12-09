@@ -1,0 +1,55 @@
+{
+  "id": "p2-login",
+  "title": "Welcome & logging in",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Welcome!",
+      "text": "Welcome to Bus Comms! It's the app you'll use every day to keep families in the loop and stay connected with camp.",
+      "onScreen": "App icon, Deerkill purple and gold"
+    },
+    {
+      "n": 2,
+      "title": "Your number stays private",
+      "text": "You use it on your own phone, but families never see your number. Your texts come from camp's transportation line.",
+      "onScreen": "Counselor phone → text arrives on a parent phone from the camp line"
+    },
+    {
+      "n": 3,
+      "title": "Open your link",
+      "text": "Open the Bus Comms link from camp, choose your bus group, then tap your bus.",
+      "onScreen": "Login picker: groups, then \"Select your bus\""
+    },
+    {
+      "n": 4,
+      "title": "Enter your PIN",
+      "text": "Your PIN is the last four digits of your phone number, then your two-digit bus number. Bus seven? That's zero seven. Then tap Join Bus.",
+      "onScreen": "\"Enter your PIN\" with 4321 + 07 typed, \"Join Bus\""
+    },
+    {
+      "n": 5,
+      "title": "Add it to your home screen",
+      "text": "Next, add it to your home screen. On an iPhone, tap Share, then Add to Home Screen. That's what lets your phone get alerts from camp.",
+      "onScreen": "The \"Tap Share → Add to Home Screen\" banner"
+    },
+    {
+      "n": 6,
+      "title": "Allow notifications",
+      "text": "When your phone asks, tap Allow. Attendance updates and location requests arrive as notifications.",
+      "onScreen": "iPhone \"Allow notifications\" prompt"
+    },
+    {
+      "n": 7,
+      "title": "Stay signed in",
+      "text": "You only do this once. Bus Comms keeps you signed in for up to ninety days. Covering a different bus? Tap Switch bus.",
+      "onScreen": "Header with \"Switch bus\""
+    },
+    {
+      "n": 8,
+      "title": "You're ready",
+      "text": "That's it, you're ready to ride! Next up: a quick tour of your bus screen.",
+      "onScreen": "Bus screen fades in"
+    }
+  ]
+}

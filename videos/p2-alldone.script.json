@@ -1,0 +1,55 @@
+{
+  "id": "p2-alldone",
+  "title": "\"All Done\" checkout",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "New this summer",
+      "text": "New this summer: the All Done button!",
+      "onScreen": "\"✅ All Done\" with NEW tag"
+    },
+    {
+      "n": 2,
+      "title": "When to tap it",
+      "text": "Tap it on the afternoon run, once you're off the bus and your last camper has been dropped off.",
+      "onScreen": "Last camper waving at home; counselor stepping off the bus"
+    },
+    {
+      "n": 3,
+      "title": "Tap and confirm",
+      "text": "Tap All Done, then confirm that you're off the bus and the last camper is dropped off. You'll see: All Done sent to dispatch.",
+      "onScreen": "Confirm prompt → \"All Done sent to dispatch\""
+    },
+    {
+      "n": 4,
+      "title": "What camp sees",
+      "text": "Camp sees a green All Done on your bus, so they know your route is finished. It doesn't text any families.",
+      "onScreen": "Dispatch bus card with green chip"
+    },
+    {
+      "n": 5,
+      "title": "One tap per bus",
+      "text": "It's one tap per bus. If your co-counselor already tapped it and you tap it too, nothing new is sent. You'll just see the time it was done.",
+      "onScreen": "Second phone taps → \"✅ All Done · 4:52 PM\""
+    },
+    {
+      "n": 6,
+      "title": "Not \"we have everyone\"",
+      "text": "It's not the same as telling camp you have everyone before you load at camp. You still do that, in person.",
+      "onScreen": "Split: loading at camp vs. last drop-off"
+    },
+    {
+      "n": 7,
+      "title": "Tapped too soon?",
+      "text": "Tapped it too soon? There's no undo, so text camp right away and let them know your bus isn't finished.",
+      "onScreen": "💬 Text Camp"
+    },
+    {
+      "n": 8,
+      "title": "Afternoons only",
+      "text": "You won't see All Done in the morning. It shows up after noon. Last drop-off, then tap. Finish strong!",
+      "onScreen": "Morning screen without the button, then a 4:50 PM tap"
+    }
+  ]
+}

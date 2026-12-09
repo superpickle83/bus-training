@@ -1,0 +1,55 @@
+{
+  "id": "p2-whatif",
+  "title": "\"What if..?\" help tool",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Your bus helper",
+      "text": "Also new this summer: What if..?, a guide for the moments that come up on the bus.",
+      "onScreen": "Gold \"? What if..?\" with NEW tag"
+    },
+    {
+      "n": 2,
+      "title": "Find it",
+      "text": "Tap the gold What if..? button on your contact list.",
+      "onScreen": "Button above the bottom bar"
+    },
+    {
+      "n": 3,
+      "title": "Tabs and search",
+      "text": "There are three tabs: Something's wrong, Kids and behavior, and Fun on the bus. Or search for things like throw up, flat tire or crying.",
+      "onScreen": "Tabs + \"Try: throw up, flat tire, crying…\""
+    },
+    {
+      "n": 4,
+      "title": "Quick or deep",
+      "text": "During a bus run, it opens on Something's wrong with short steps. Outside a run, you get deeper tips and why they work.",
+      "onScreen": "\"Quick mode during bus runs\" vs. \"Why this works\""
+    },
+    {
+      "n": 5,
+      "title": "Safety first",
+      "text": "Every urgent card starts the same way: keep everyone safe, then call camp. If you believe a life is at risk, call 911 first.",
+      "onScreen": "Purple safety strip + Call camp; 911 decision diagram"
+    },
+    {
+      "n": 6,
+      "title": "Sick or hurt",
+      "text": "For a sick or hurt camper: in the morning, they see the nurse when you arrive. In the afternoon, call or text camp right away. Counselors never give medicine.",
+      "onScreen": "Nurse card with the \"NOW\" box"
+    },
+    {
+      "n": 7,
+      "title": "Example card",
+      "text": "Try it: search for throw up. The card walks you through exactly what to do, step by step.",
+      "onScreen": "The \"throw up\" card"
+    },
+    {
+      "n": 8,
+      "title": "Works offline",
+      "text": "It works without signal, once it has loaded on your phone. So open it with signal before your run. You've got this!",
+      "onScreen": "No-signal icon, card still showing"
+    }
+  ]
+}

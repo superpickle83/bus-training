@@ -1,0 +1,55 @@
+{
+  "id": "p2-multistop",
+  "title": "Bonus: multi-stop buses",
+  "duration": 66.6,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Many stops",
+      "start": 0.01,
+      "end": 6.72
+    },
+    {
+      "id": "scene2",
+      "title": "Two extra tools",
+      "start": 6.72,
+      "end": 13.14
+    },
+    {
+      "id": "scene3",
+      "title": "Message by Stop",
+      "start": 13.14,
+      "end": 23.87
+    },
+    {
+      "id": "scene4",
+      "title": "Just one stop",
+      "start": 23.87,
+      "end": 30.89
+    },
+    {
+      "id": "scene5",
+      "title": "Location buttons",
+      "start": 30.89,
+      "end": 39.88
+    },
+    {
+      "id": "scene6",
+      "title": "Automatic updates",
+      "start": 39.88,
+      "end": 50.02
+    },
+    {
+      "id": "scene7",
+      "title": "Everything else",
+      "start": 50.02,
+      "end": 58.15
+    },
+    {
+      "id": "scene8",
+      "title": "That's multi-stop",
+      "start": 58.15,
+      "end": 66.6
+    }
+  ]
+}

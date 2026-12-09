@@ -1,0 +1,55 @@
+{
+  "id": "p2-broadcast",
+  "title": "Broadcasting to the whole bus",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "One message, whole bus",
+      "text": "Sometimes everyone on your bus needs the same update, like \"We're running fifteen minutes late.\" That's a broadcast.",
+      "onScreen": "Bus in traffic, clock ticking"
+    },
+    {
+      "n": 2,
+      "title": "Open Broadcast",
+      "text": "Tap Broadcast on the bottom bar. The top line shows how many families and campers it will reach.",
+      "onScreen": "\"Message All Families\" panel, \"18 families · 24 campers · Bus 24\""
+    },
+    {
+      "n": 3,
+      "title": "Who gets it",
+      "text": "It only goes to families riding today's bus, so families of absent campers aren't bothered.",
+      "onScreen": "\"Sends to families riding today's bus\""
+    },
+    {
+      "n": 4,
+      "title": "Write it",
+      "text": "Type your message. Keep it short and calm, and never include anything private about one camper.",
+      "onScreen": "\"Type your message…\" with a sample"
+    },
+    {
+      "n": 5,
+      "title": "Send it",
+      "text": "Tap Send to All. When you see \"Sent to\" and the number of families, it's done.",
+      "onScreen": "\"Send to All\" → \"✓ Sent to 18 families\""
+    },
+    {
+      "n": 6,
+      "title": "Hoboken buses",
+      "text": "On Hoboken buses, a ready-made arrival message waits at the top. Tap it to use it, then send.",
+      "onScreen": "\"⚡ Quick: Arrival message — tap to use\""
+    },
+    {
+      "n": 7,
+      "title": "Just one family?",
+      "text": "Need just one family? Text them in their own thread instead. Broadcasts are for news that's the same for everyone.",
+      "onScreen": "Split: one thread vs. whole bus"
+    },
+    {
+      "n": 8,
+      "title": "That's it",
+      "text": "Short, kind and clear, and everyone stays in the loop!",
+      "onScreen": "Parents' phones lighting up"
+    }
+  ]
+}

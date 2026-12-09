@@ -1,0 +1,55 @@
+{
+  "id": "p2-alerts",
+  "title": "Attendance alerts & the 3-minute rule",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "News from camp",
+      "text": "When a family reports an absence, a parent drop-off or a pickup at camp, camp sends it straight to your bus.",
+      "onScreen": "Family form → camp → bus phone"
+    },
+    {
+      "n": 2,
+      "title": "When it comes",
+      "text": "You'll get the full list at 7:15 in the morning and 3:30 in the afternoon, plus any new changes during the morning run.",
+      "onScreen": "Clock at 7:15 and 3:30"
+    },
+    {
+      "n": 3,
+      "title": "The notification",
+      "text": "It pops up as a notification, like \"Bus 24, AM Absences.\" Tap it.",
+      "onScreen": "Lock-screen notification \"Bus 24 — AM Absences\""
+    },
+    {
+      "n": 4,
+      "title": "The 3-minute rule",
+      "text": "Here's the important part: someone on your bus needs to open it within three minutes.",
+      "onScreen": "3:00 countdown"
+    },
+    {
+      "n": 5,
+      "title": "If nobody opens it",
+      "text": "If nobody opens it in time, camp texts every counselor on your bus to make sure it gets seen.",
+      "onScreen": "Countdown hits zero → texts go to each counselor"
+    },
+    {
+      "n": 6,
+      "title": "Opening is enough",
+      "text": "Opening the Attendance thread is all it takes. Camp can see your bus got the message.",
+      "onScreen": "\"Attendance Update\" thread opening, check mark"
+    },
+    {
+      "n": 7,
+      "title": "Check the names",
+      "text": "Then check the names. Your bus screen highlights who isn't boarding, so you know who to expect at each stop.",
+      "onScreen": "Highlighted \"Absent Today\" rows"
+    },
+    {
+      "n": 8,
+      "title": "Every time",
+      "text": "Open it fast, check the names, and match them with CampInTouch. Three minutes, every time!",
+      "onScreen": "Bus app + CampInTouch side by side"
+    }
+  ]
+}

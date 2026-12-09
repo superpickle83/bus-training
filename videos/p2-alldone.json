@@ -1,0 +1,55 @@
+{
+  "id": "p2-alldone",
+  "title": "\"All Done\" checkout",
+  "duration": 76.55,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "New this summer",
+      "start": 0.01,
+      "end": 5.48
+    },
+    {
+      "id": "scene2",
+      "title": "When to tap it",
+      "start": 5.48,
+      "end": 13.66
+    },
+    {
+      "id": "scene3",
+      "title": "Tap and confirm",
+      "start": 13.66,
+      "end": 24.84
+    },
+    {
+      "id": "scene4",
+      "title": "What camp sees",
+      "start": 24.84,
+      "end": 34.38
+    },
+    {
+      "id": "scene5",
+      "title": "One tap per bus",
+      "start": 34.38,
+      "end": 46.31
+    },
+    {
+      "id": "scene6",
+      "title": "Not \"we have everyone\"",
+      "start": 46.31,
+      "end": 56.26
+    },
+    {
+      "id": "scene7",
+      "title": "Tapped too soon?",
+      "start": 56.26,
+      "end": 65.8
+    },
+    {
+      "id": "scene8",
+      "title": "Afternoons only",
+      "start": 65.8,
+      "end": 76.55
+    }
+  ]
+}

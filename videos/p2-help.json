@@ -1,0 +1,55 @@
+{
+  "id": "p2-help",
+  "title": "Troubleshooting, etiquette & reaching camp",
+  "duration": 84.97,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Reaching camp",
+      "start": 0.01,
+      "end": 7.96
+    },
+    {
+      "id": "scene2",
+      "title": "Call or text",
+      "start": 7.96,
+      "end": 18.72
+    },
+    {
+      "id": "scene3",
+      "title": "Families can't reply",
+      "start": 18.72,
+      "end": 29.68
+    },
+    {
+      "id": "scene4",
+      "title": "Good texting",
+      "start": 29.68,
+      "end": 48.75
+    },
+    {
+      "id": "scene5",
+      "title": "Text didn't send?",
+      "start": 48.75,
+      "end": 56.2
+    },
+    {
+      "id": "scene6",
+      "title": "Signed out or no alerts?",
+      "start": 56.2,
+      "end": 66.12
+    },
+    {
+      "id": "scene7",
+      "title": "Going to be absent?",
+      "start": 66.12,
+      "end": 78.91
+    },
+    {
+      "id": "scene8",
+      "title": "We're here",
+      "start": 78.91,
+      "end": 84.97
+    }
+  ]
+}

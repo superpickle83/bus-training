@@ -1,0 +1,55 @@
+{
+  "id": "p2-gps",
+  "title": "GPS & Share My Location",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Where's the bus?",
+      "text": "Camp watches every bus on a map, so they can answer families and plan arrivals.",
+      "onScreen": "Dispatch map with bus dots"
+    },
+    {
+      "n": 2,
+      "title": "Two ways to share",
+      "text": "Some buses have a GPS tracker built in. On every other bus, your phone shares the location, right from Bus Comms.",
+      "onScreen": "Tracker icon vs. phone with the Bus Comms app"
+    },
+    {
+      "n": 3,
+      "title": "Location Requested",
+      "text": "If camp needs to know where you are, you'll get a notification: Location Requested. Tap it, and your phone shares your spot.",
+      "onScreen": "\"📍 Location Requested — Dispatch is requesting your current location. Tap to share.\""
+    },
+    {
+      "n": 4,
+      "title": "Allow location",
+      "text": "If your phone asks to use your location, tap Allow.",
+      "onScreen": "Phone location permission prompt"
+    },
+    {
+      "n": 5,
+      "title": "Share anytime",
+      "text": "You can also share anytime: tap Share My Location on your bus screen, and camp sees your spot right away.",
+      "onScreen": "Tray button \"Share My Location\" → \"Location shared\""
+    },
+    {
+      "n": 6,
+      "title": "Keep alerts on",
+      "text": "Keep Bus Comms on your home screen with notifications on, so location requests always reach you.",
+      "onScreen": "Notification settings with Bus Comms allowed"
+    },
+    {
+      "n": 7,
+      "title": "Three minutes",
+      "text": "If nobody on your bus answers a location request within three minutes, camp follows up with a text to your bus's counselors.",
+      "onScreen": "3:00 countdown → text to counselors"
+    },
+    {
+      "n": 8,
+      "title": "Camp knows where you are",
+      "text": "Tap when camp asks, share when you need to, and camp always knows where your bus is.",
+      "onScreen": "Bus dot moving on the dispatch map"
+    }
+  ]
+}

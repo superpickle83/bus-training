@@ -1,0 +1,55 @@
+{
+  "id": "p2-whatif",
+  "title": "\"What if..?\" help tool",
+  "duration": 85.08,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Your bus helper",
+      "start": 0.01,
+      "end": 7.78
+    },
+    {
+      "id": "scene2",
+      "title": "Find it",
+      "start": 7.78,
+      "end": 12.94
+    },
+    {
+      "id": "scene3",
+      "title": "Tabs and search",
+      "start": 12.94,
+      "end": 24.83
+    },
+    {
+      "id": "scene4",
+      "title": "Quick or deep",
+      "start": 24.83,
+      "end": 36.04
+    },
+    {
+      "id": "scene5",
+      "title": "Safety first",
+      "start": 36.04,
+      "end": 49.79
+    },
+    {
+      "id": "scene6",
+      "title": "Sick or hurt",
+      "start": 49.79,
+      "end": 65.91
+    },
+    {
+      "id": "scene7",
+      "title": "Example card",
+      "start": 65.91,
+      "end": 74.63
+    },
+    {
+      "id": "scene8",
+      "title": "Works offline",
+      "start": 74.63,
+      "end": 85.08
+    }
+  ]
+}

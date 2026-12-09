@@ -4,27 +4,27 @@
   "scenes": [
     {
       "n": 1,
-      "text": "Hi there, bus counselor! Let's learn the friendliest part of your day: texting a family.",
+      "text": "Hi there, bus counselor! Let's learn about the friendliest part of your day: texting a family.",
       "title": "Hello!"
     },
     {
       "n": 2,
-      "text": "Open Bus Comms on your own phone, and there's every family on your bus. In a hurry? Just start typing a camper's or parent's name.",
+      "text": "Open Bus Comms on your phone, and there's everyone on your bus. In a hurry? Just start typing a camper's or parent's name.",
       "title": "Find a family"
     },
     {
       "n": 3,
-      "text": "Tap a family, and their thread opens. Everything you've sent them today is right here.",
+      "text": "Tap the family, and their thread opens. Everything you send them today is right here.",
       "title": "Open the thread"
     },
     {
       "n": 4,
-      "text": "Type your message. Keep it short, kind and clear. Like: 'Hi! Maya's bus is running about ten minutes late. Everyone's okay!'",
+      "text": "Type a message. Keep it short, kind and clear. Like: 'Hi! Maya's bus is running about ten minutes late. Everyone's okay!'",
       "title": "Type your message"
     },
     {
       "n": 5,
-      "text": "Tap the arrow. When you see 'Sent' with a check mark, it's on its way.",
+      "text": "Tap send, the arrow. When you see 'Sent' with a check mark, it's on its way.",
       "title": "Send it"
     },
     {
@@ -34,12 +34,12 @@
     },
     {
       "n": 7,
-      "text": "Every bus also has Quick Message, ready-made texts for the updates you send most. Look for it on your bus screen, and send it with one tap.",
+      "text": "On most buses, you'll also see Send Quick Message right inside a family's text thread. It sends a ready-made update with one tap.",
       "title": "Quick Message"
     },
     {
       "n": 8,
-      "text": "One last thing: text families only through Bus Comms. Never tap a phone number in CampInTouch, because that calls from your own phone. Thanks for taking such good care of our campers!",
+      "text": "One last thing: text families only through Bus Comms. Never tap a phone number in CampInTouch, because that calls from your own phone. And thank you for taking such good care of our campers!",
       "title": "One last thing"
     }
   ]

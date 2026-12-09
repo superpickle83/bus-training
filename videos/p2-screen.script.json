@@ -1,0 +1,55 @@
+{
+  "id": "p2-screen",
+  "title": "Reading your bus screen",
+  "status": "draft",
+  "scenes": [
+    {
+      "n": 1,
+      "title": "Your bus screen",
+      "text": "This is your bus screen. Your bus number is at the top, and every family riding your bus is listed below.",
+      "onScreen": "Full bus screen, Bus 24 header"
+    },
+    {
+      "n": 2,
+      "title": "Search",
+      "text": "Looking for someone? Type a camper's or parent's name in the search box.",
+      "onScreen": "\"Search campers or parents…\" narrowing the list"
+    },
+    {
+      "n": 3,
+      "title": "Attendance, pinned",
+      "text": "The Attendance thread is always pinned at the top. That's where camp sends absences and changes for your bus.",
+      "onScreen": "\"📋 Attendance\" pinned row"
+    },
+    {
+      "n": 4,
+      "title": "Today's groups",
+      "text": "Families are grouped by today's plan: Attending, Parent Drop-off, Parent Pickup at Camp, and Absent Today. A banner tells you how many riders aren't boarding.",
+      "onScreen": "Group labels + \"⚠️ 2 rider(s) not boarding today\" banner"
+    },
+    {
+      "n": 5,
+      "title": "Office",
+      "text": "Messages from camp to your bus show up in the Office thread.",
+      "onScreen": "\"Office\" group"
+    },
+    {
+      "n": 6,
+      "title": "Your tools",
+      "text": "Just above the bottom bar are your tools: Share My Location, the gold What if..? button, and, after noon, All Done.",
+      "onScreen": "Tray: \"Share My Location\", gold \"? What if..?\", \"✅ All Done\""
+    },
+    {
+      "n": 7,
+      "title": "The bottom bar",
+      "text": "Along the bottom: Broadcast, Camp to call or text the office, Attendance to open CampInTouch, and Bus Games.",
+      "onScreen": "Bottom nav: 📣 Broadcast · 🏕 Camp · ✅ Attendance · 🎮 Bus Games"
+    },
+    {
+      "n": 8,
+      "title": "Use both",
+      "text": "Bus Comms and CampInTouch work together. Before every run, check both, including the Exceptions list in CampInTouch.",
+      "onScreen": "Bus screen beside a framed CampInTouch Exceptions screenshot"
+    }
+  ]
+}

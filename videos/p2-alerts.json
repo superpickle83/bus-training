@@ -1,0 +1,55 @@
+{
+  "id": "p2-alerts",
+  "title": "Attendance alerts & the 3-minute rule",
+  "duration": 68.28,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "News from camp",
+      "start": 0.01,
+      "end": 8.85
+    },
+    {
+      "id": "scene2",
+      "title": "When it comes",
+      "start": 8.85,
+      "end": 19.53
+    },
+    {
+      "id": "scene3",
+      "title": "The notification",
+      "start": 19.53,
+      "end": 28.04
+    },
+    {
+      "id": "scene4",
+      "title": "The 3-minute rule",
+      "start": 28.04,
+      "end": 35.25
+    },
+    {
+      "id": "scene5",
+      "title": "If nobody opens it",
+      "start": 35.25,
+      "end": 43.42
+    },
+    {
+      "id": "scene6",
+      "title": "Opening is enough",
+      "start": 43.42,
+      "end": 50.63
+    },
+    {
+      "id": "scene7",
+      "title": "Check the names",
+      "start": 50.63,
+      "end": 59.13
+    },
+    {
+      "id": "scene8",
+      "title": "Every time",
+      "start": 59.13,
+      "end": 68.28
+    }
+  ]
+}

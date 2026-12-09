@@ -1,0 +1,55 @@
+{
+  "id": "p2-gps",
+  "title": "GPS & Share My Location",
+  "duration": 70.34,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Where's the bus?",
+      "start": 0.02,
+      "end": 8.39
+    },
+    {
+      "id": "scene2",
+      "title": "Two ways to share",
+      "start": 8.39,
+      "end": 19.16
+    },
+    {
+      "id": "scene3",
+      "title": "Location Requested",
+      "start": 19.16,
+      "end": 30.56
+    },
+    {
+      "id": "scene4",
+      "title": "Allow location",
+      "start": 30.56,
+      "end": 36.22
+    },
+    {
+      "id": "scene5",
+      "title": "Share anytime",
+      "start": 36.22,
+      "end": 45.09
+    },
+    {
+      "id": "scene6",
+      "title": "Keep alerts on",
+      "start": 45.09,
+      "end": 53.38
+    },
+    {
+      "id": "scene7",
+      "title": "Three minutes",
+      "start": 53.38,
+      "end": 62.28
+    },
+    {
+      "id": "scene8",
+      "title": "Camp knows where you are",
+      "start": 62.28,
+      "end": 70.34
+    }
+  ]
+}

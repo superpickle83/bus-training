@@ -1,0 +1,55 @@
+{
+  "id": "p2-broadcast",
+  "title": "Broadcasting to the whole bus",
+  "duration": 68.98,
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "One message, whole bus",
+      "start": 0.01,
+      "end": 9.73
+    },
+    {
+      "id": "scene2",
+      "title": "Open Broadcast",
+      "start": 9.73,
+      "end": 18.1
+    },
+    {
+      "id": "scene3",
+      "title": "Who gets it",
+      "start": 18.1,
+      "end": 26.1
+    },
+    {
+      "id": "scene4",
+      "title": "Write it",
+      "start": 26.1,
+      "end": 34.44
+    },
+    {
+      "id": "scene5",
+      "title": "Send it",
+      "start": 34.44,
+      "end": 41.99
+    },
+    {
+      "id": "scene6",
+      "title": "Hoboken buses",
+      "start": 41.99,
+      "end": 51.44
+    },
+    {
+      "id": "scene7",
+      "title": "Just one family?",
+      "start": 51.44,
+      "end": 62.16
+    },
+    {
+      "id": "scene8",
+      "title": "That's it",
+      "start": 62.16,
+      "end": 68.98
+    }
+  ]
+}
