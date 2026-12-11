@@ -26,5 +26,16 @@ window.TRAIN_CONTENT = {
           { k: 'C', t: 'Call the camp office and ask.', note: 'You don’t need to — the search box finds them.' },
         ], correct: 'B', why: 'Type any part of a camper’s or parent’s name and the list narrows right away.' },
     ],
+    practice: [
+      { type: 'app', id: 'a-quick', title: 'Send a Quick Message', setup: { clock: '2027-07-07T07:45:00' },
+        prompt: 'You’re 5 minutes from the Rivera stop. Send Mia Rivera’s family the “On my way” Quick Message.',
+        hint: 'Tap Mia Rivera, then the gold Send Quick Message button.',
+        goal: [{ event: 'quick', family: 'Mia Rivera' }], why: 'Sent. Quick Messages are the fastest way to give a family a heads-up.' },
+      { type: 'app', id: 'a-nosignal', title: 'No signal? Send it again', setup: { clock: '2027-07-07T07:45:00', failOnce: ['/api/reply'] },
+        prompt: 'Text Noah Fischer’s family: “Running about 10 minutes late, sorry!” Your phone loses signal on the first try.',
+        hint: 'Open Noah Fischer, type the message and tap the arrow. When it fails, your text is still in the box. Tap the arrow again.',
+        goal: [{ event: 'offline' }, { event: 'reply', family: 'Noah Fischer' }],
+        why: 'Your text waited in the box and went through on the second try. Nothing is lost when the signal drops.' },
+    ],
   },
 };

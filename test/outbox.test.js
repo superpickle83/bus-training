@@ -71,9 +71,9 @@ const server = http.createServer((req, res) => {
   // 4) No signal: progress still moves on, the pill says so, and a later open sends it.
   api.mode = 'down'; api.calls = [];
   p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto(base + '#/m/p2-login');
+  await p.goto(base + '#/m/p2-screen');
   await p.waitForSelector('text=Show what you know');
-  await answerAll(p, 'p2-login');
+  await answerAll(p, 'p2-screen');
   await p.waitForSelector('text=Module complete');
   await p.waitForSelector('#savePill.warn');
   assert.match(await p.locator('#savePill').innerText(), /Not saved yet|No signal/);
@@ -82,7 +82,7 @@ const server = http.createServer((req, res) => {
   p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
   await p.goto(base);
   await p.waitForFunction(() => !localStorage.getItem('dkTrain_outbox'), null, { timeout: 30000 });
-  assert.deepStrictEqual(api.calls.filter(c => c.startsWith('step:')), ['step:p2-login:check', 'step:p2-login:watch:testedOut'], 'sent on the next open');
+  assert.deepStrictEqual(api.calls.filter(c => c.startsWith('step:')), ['step:p2-screen:check', 'step:p2-screen:watch:testedOut'], 'sent on the next open');
 
   // 5) Preview mode never sends or stores anything.
   api.calls = [];

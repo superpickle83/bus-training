@@ -305,7 +305,7 @@
       const d = drills[di];
       host.append(h('div', { class: 'note' }, `Practice ${di + 1} of ${drills.length}`), h('h3', { style: 'margin:4px 0 8px' }, d.title));
       const box = h('div', {}); host.append(box);
-      ({ match: matchDrill, order: orderDrill, scenario: scenarioDrill, tap: tapDrill })[d.type](box, env, d, nextDrill, di + 1 < drills.length);
+      ({ match: matchDrill, order: orderDrill, scenario: scenarioDrill, tap: tapDrill, app: appDrill })[d.type](box, env, d, nextDrill, di + 1 < drills.length);
     };
     run();
   }
@@ -390,6 +390,65 @@
       fb.append(h('div', { class: 'bad' }, (d.miss || 'Not there.') + ' Tap the highlighted spot.'));
     });
     box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), fig, fb);
+  }
+
+  // Practice bus app: the real Bus Comms app with made-up families (practice/app/runner.js). A task is done
+  // when the practice server sees the right action, e.g. { goal: [{ event: 'broadcast' }] }. Goal steps must
+  // happen in order; each step matches when every key it lists equals the event's value (`href` matches by prefix,
+  // `say` is not matched: it's the nudge shown once that step is done).
+  function appDrill(box, env, d, onNext, more) {
+    const { h } = env;
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' });
+    const note = h('div', { class: 'pbnote', role: 'status', 'aria-live': 'polite' });
+    const stage = h('div', { class: 'pbstage' }, h('div', { class: 'pbbanner' }, 'Practice mode · nothing is sent'));
+    const hint = h('details', { class: 'pbhint' }, h('summary', {}, 'Need a hint?'), h('div', {}, d.hint || ''));
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), hint, note, stage, fb);
+    if (!window.PracticeBus) { fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Refresh and try again.')); return; }
+    const goal = d.goal || [];
+    let step = 0, done = false, session = null, timer = null;
+    const matches = (g, type, data) => g.event === type && Object.keys(g).every(k => k === 'event' || k === 'say' ||
+      (k === 'href' ? String(data.href || '').startsWith(g.href) : data[k] === g[k]));
+    const finish = () => {
+      done = true; clearInterval(timer);
+      fb.textContent = '';
+      fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, () => { if (session) session.stop(); onNext(); }));
+    };
+    const say = (cls, text) => { note.textContent = ''; note.append(h('div', { class: cls }, text)); };
+    const onEvent = (type, data) => {
+      if (done) return;
+      if (type === 'link') {
+        const what = /^tel:911/.test(data.href) ? 'call 911' : /^tel:/.test(data.href) ? 'call that number' : /^sms:/.test(data.href) ? 'start a text' : 'open that page';
+        say('soon', `In the real app this would ${what}. In practice, nothing happens.`);
+      }
+      if (type === 'offline') say('bad', 'No signal! Your message didn’t send. Check that it’s still in the box, then send it again.');
+      if (type === 'alldone' && data.early) say('bad', 'Not yet — All Done is only for the afternoon, after your last drop-off.');
+      if (type === 'login' && !data.ok) say('bad', 'That PIN didn’t work. It’s the last 4 digits of your cell + your 2-digit bus number.');
+      if (type === 'refused') say('bad', 'That part of the app isn’t in practice mode.');
+      if (step < goal.length && matches(goal[step], type, data)) {
+        step++;
+        if (step === goal.length) finish();
+        else if (goal[step - 1].say) say('good', goal[step - 1].say);
+      }
+    };
+    if (d.timer) {
+      const end = Date.now() + d.timer * 1000;
+      const clock = h('div', { class: 'pbtimer', 'aria-live': 'off' });
+      stage.prepend(clock);
+      const tick = () => {
+        const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        clock.textContent = left ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : '⏱ Time’s up — in real life the bus staff would now get a text. Keep going.';
+      };
+      tick(); timer = setInterval(() => { if (!stage.isConnected) { clearInterval(timer); if (session) session.stop(); return; } tick(); }, 1000);
+    }
+    window.PracticeBus.start(stage, d, onEvent).then(s => {
+      session = s;
+      box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (d.locationRequest) {
+        const ping = h('button', { class: 'pbpush' }, h('b', {}, '📍 Location Requested'), h('span', {}, `Dispatch needs Bus ${(d.setup && d.setup.bus) || 21}'s location. Tap to share.`));
+        ping.addEventListener('click', () => { ping.remove(); s.locationRequest(); });
+        stage.insertBefore(ping, s.frame);
+      }
+    }).catch(() => fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Check your connection and try again.')));
   }
 
   function scenarioDrill(box, env, d, onNext, more) {

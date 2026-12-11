@@ -1,0 +1,266 @@
+// Practice-mode environment for the real Bus Comms counselor app (practice/app/bus/index.html).
+// The runner inlines this file at the very top of the app's <head>, before any app script runs.
+// It answers every server call locally with made-up data, fakes the clock, keeps storage in memory,
+// and refuses anything else. Nothing ever leaves the browser: no texts, no camp server, no sheets.
+// Read by: practice/app/runner.js. Config arrives as window.__PRACTICE (set just before this file).
+(function () {
+  'use strict';
+  const P = window.__PRACTICE || {};
+  const BUS = String(P.bus || '21');
+  const tell = (type, data) => { try { window.parent.postMessage({ dkPractice: true, type, data: data || {} }, window.location.origin === 'null' ? '*' : window.location.origin); } catch (e) { /* parent gone */ } };
+
+  // ── Clock: a fixed practice time that keeps ticking ──────────────
+  const RealDate = Date;
+  const offset = P.clock ? new RealDate(P.clock).getTime() - RealDate.now() : 0;
+  class PracticeDate extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + offset); }
+    static now() { return RealDate.now() + offset; }
+  }
+  window.Date = PracticeDate;
+
+  // ── Storage: in memory only, gone when practice ends ─────────────
+  function memStore() {
+    const m = new Map();
+    return {
+      getItem: k => (m.has(String(k)) ? m.get(String(k)) : null),
+      setItem: (k, v) => { m.set(String(k), String(v)); },
+      removeItem: k => { m.delete(String(k)); },
+      clear: () => m.clear(),
+      key: i => [...m.keys()][i] ?? null,
+      get length() { return m.size; },
+    };
+  }
+  for (const name of ['localStorage', 'sessionStorage']) {
+    try { Object.defineProperty(window, name, { value: memStore(), configurable: true }); } catch (e) { tell('error', { msg: 'storage shim failed: ' + name }); }
+  }
+  if (P.session) {
+    window.localStorage.setItem('dkSession', JSON.stringify({
+      busNumber: BUS, staffName: 'Practice Counselor', role: 'Counselor', isAdmin: false,
+      loginTime: new Date().toISOString(), loginExpiry: Date.now() + 864e5, token: 'practice' }));
+  }
+  window.localStorage.setItem('installDismissed', '1');
+
+  // ── Phone features: no push, no service worker, fixed GPS ────────
+  const swListeners = [];
+  const fakeSW = {
+    register: () => Promise.resolve({}),
+    ready: new Promise(() => {}),
+    addEventListener: (t, fn) => { if (t === 'message') swListeners.push(fn); },
+    removeEventListener: () => {},
+  };
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: fakeSW, configurable: true }); } catch (e) { /* ignore */ }
+  try { delete window.PushManager; window.PushManager = undefined; } catch (e) { /* ignore */ }
+  const fakePos = { coords: { latitude: 40.9128, longitude: -74.0721, accuracy: 12, heading: null, speed: 0 }, timestamp: Date.now() };
+  try {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      getCurrentPosition: ok => setTimeout(() => ok(fakePos), 400),
+      watchPosition: ok => { setTimeout(() => ok(fakePos), 400); return 1; },
+      clearWatch: () => {},
+    } });
+  } catch (e) { /* ignore */ }
+  // The runner calls this to simulate a "Location Requested" notification tap.
+  window.__practiceLocationRequest = () => swListeners.forEach(fn => fn({ data: { type: 'trigger-gps-share' } }));
+
+  // ── Links that would leave the app: show a practice note instead ──
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (/^(tel:|sms:|https?:|mailto:)/i.test(href)) {
+      e.preventDefault(); e.stopPropagation();
+      tell('link', { href, text: (a.textContent || '').trim().slice(0, 60) });
+    }
+  }, true);
+  window.open = (url) => { tell('link', { href: String(url || '') }); return null; };
+
+  // ── Made-up bus ──────────────────────────────────────────────────
+  const fam = (n, parent, campers, stop, extra) => Object.assign({
+    id: '+1201555' + String(100 + n).padStart(4, '0'), parent, campers, busStop: stop, messages: [] }, extra || {});
+  const FAMILIES = [
+    fam(1, 'Ana Rivera',   ['Mia Rivera'],            'Maple Ave & 3rd St'),
+    fam(2, 'Grace Chen',   ['Leo Chen', 'Ava Chen'],  'Maple Ave & 3rd St'),
+    fam(3, 'Daniel Okafor',['Zoe Okafor'],            'Birch Ln (house)', { attendanceCode: 'Abs.', attendanceSessions: 'BOTH' }),
+    fam(4, 'Sara Fischer', ['Noah Fischer'],          'Oak Ridge Rd & Elm St'),
+    fam(5, 'Raj Patel',    ['Aria Patel'],            'Oak Ridge Rd & Elm St'),
+    fam(6, 'Kim Brooks',   ['Eli Brooks'],            'Cedar Ct (house)'),
+    fam(7, 'Mark Novak',   ['Lily Novak'],            'Willow St & Park Pl'),
+    fam(8, 'Luis Torres',  ['Maya Torres'],           'Willow St & Park Pl'),
+  ];
+  const threads = { attendance: [], staff: [] };
+  (P.seed || []).forEach(s => {
+    if (s.thread === 'attendance') threads.attendance.push({ dir: 'in', body: s.body, time: s.time || clockStr(), read: false, sender: 'Attendance' });
+    const f = FAMILIES.find(x => x.id === s.family);
+    if (f) f.messages.push({ dir: s.dir || 'in', body: s.body, time: s.time || clockStr(), read: s.dir === 'out', sender: s.dir === 'out' ? 'Counselor' : '' });
+  });
+  function clockStr() { return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  const isAM = () => new Date().getHours() < 12;
+  const sess = () => (new Date().getHours() < 13 ? 'AM' : 'PM');
+
+  function contactOf(f) {
+    const riding = !(f.attendanceCode && (f.attendanceSessions === 'BOTH' || f.attendanceSessions === sess()));
+    return {
+      id: f.id, phone: f.id, noContact: false, isOverridden: false,
+      parent: f.parent, parent1: f.parent, parent1Phone: f.id, parent1Status: 'active',
+      parent2: null, parent2Phone: null, parent2Status: 'na',
+      activeContact: 'Parent1', activeContacts: ['Parent1'],
+      campers: f.campers, displayName: f.campers.join(' & '), busStop: f.busStop,
+      messages: f.messages.slice(), unread: f.messages.filter(m => m.dir === 'in' && !m.read).length,
+      attendanceCode: riding ? null : f.attendanceCode, attendanceSessions: riding ? null : f.attendanceSessions, childAttendance: [],
+    };
+  }
+  function contactsBody() {
+    const list = FAMILIES.map(contactOf).sort((a, b) => b.unread - a.unread);
+    const pinned = [];
+    if (threads.attendance.length) pinned.push({
+      id: 'attendance_' + BUS, phone: 'attendance_' + BUS, noContact: false, isAttendance: true,
+      parent: 'Attendance System', parent1: 'Attendance System', parent1Phone: 'attendance_' + BUS, parent1Status: 'active',
+      parent2: null, parent2Phone: null, parent2Status: 'na', activeContact: 'Parent1', activeContacts: ['Parent1'],
+      campers: ['Attendance Update'], displayName: '📋 Attendance', busStop: null,
+      messages: threads.attendance.slice(), unread: threads.attendance.filter(m => !m.read).length,
+      attendanceCode: null, attendanceSessions: null, childAttendance: [] });
+    return {
+      busName: 'Bus ' + BUS, busNumber: BUS, busGroup: 'BERGEN',
+      session: '1st Session · Practice', weekNumber: 2,
+      preparedMessages: { type: 'individual', message: localMsg(), label: isAM() ? 'On my way (5 min)' : 'Heading back (5 min)', variantNote: 'Practice' },
+      stops: null, contacts: [...pinned, ...list], demoMode: false, demoTypeConfigs: null,
+    };
+  }
+  const localMsg = () => isAM()
+    ? `Deerkill Bus ${BUS}: On our way to your stop — see you in about 5 minutes!`
+    : `Deerkill Bus ${BUS}: Heading home from camp! We'll be at your stop in about 5 minutes.`;
+  const famByPhone = p => FAMILIES.find(f => f.id === p);
+
+  // ── Made-up Bus Games ────────────────────────────────────────────
+  const QUESTIONS = (P.games && P.games.questions) || [
+    { questionNumber: 1, questionType: 'MC', questionText: 'Which planet is known as the Red Planet?', optionA: 'Venus', optionB: 'Mars', optionC: 'Jupiter', optionD: 'Saturn', correctAnswer: 'B', pointValue: 1 },
+    { questionNumber: 2, questionType: 'MC', questionText: 'How many legs does a spider have?', optionA: '6', optionB: '8', optionC: '10', correctAnswer: 'B', pointValue: 1 },
+    { questionNumber: 3, questionType: 'MC', questionText: 'What do bees make?', optionA: 'Milk', optionB: 'Honey', optionC: 'Butter', optionD: 'Jam', correctAnswer: 'B', pointValue: 1 },
+    { questionNumber: 4, questionType: 'MC', questionText: 'Which is the biggest ocean?', optionA: 'Atlantic', optionB: 'Indian', optionC: 'Arctic', optionD: 'Pacific', correctAnswer: 'D', pointValue: 2 },
+  ];
+  let submitted = null;
+  const gamesLive = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60, wd = d.getDay(); return wd >= 2 && wd <= 5 && h >= 8.5 && h < 9.5; };
+  const SCORES = [['34', 61, 3], ['21', 54, 4], ['47', 52, 2], ['8', 49, 1], ['62', 45, 2], ['26', 40, 1], ['80', 38, 1]];
+  function scoreboard() {
+    return SCORES.map(([b, t, s]) => ({ busNumber: b, totalPoints: t + (b === BUS && submitted ? submitted.pointsEarned : 0),
+      currentStreak: s, weekPoints: Math.round(t / 4), todayPoints: b === BUS && submitted ? submitted.pointsEarned : 0 }))
+      .sort((a, b) => b.totalPoints - a.totalPoints);
+  }
+  function games(params) {
+    switch (params.action) {
+      case 'gameStatus': return { active: gamesLive(), activatedAt: null, doublePointsDay: false, isDoublePointsDay: false, puzzleActive: false, puzzleType: '' };
+      case 'getQuestions': return gamesLive() || submitted ? { available: true, questions: QUESTIONS } : { available: false };
+      case 'submitAnswers': {
+        if (submitted) return { success: false, reason: 'already_submitted' };
+        const mc = (params.answers || []).filter(a => a.questionType === 'MC');
+        const right = mc.filter(a => a.answerSubmitted === a.correctAnswer);
+        const pts = right.reduce((s, a) => s + Number(a.pointValue || 1), 0);
+        submitted = { success: true, mcCorrect: right.length, mcWrong: mc.length - right.length, freeCount: 0,
+          participationBonus: 2, speedBonus: 0, pointsEarned: pts + 2, isDoublePoints: false, celebrations: [] };
+        tell('games:submit', { correct: right.length, total: mc.length, blanks: mc.filter(a => !a.answerSubmitted).length });
+        return submitted;
+      }
+      case 'getScoreboard': return scoreboard();
+      case 'getAnswers': {
+        const ok = !!submitted;
+        tell('games:answers', { available: ok });
+        return ok ? { available: true, answers: QUESTIONS.map(q => ({ questionNumber: q.questionNumber, correctAnswer: q.correctAnswer,
+          correctAnswerText: q.correctAnswer + '. ' + (q['option' + q.correctAnswer] || '') })) } : { available: false, reason: 'not_submitted' };
+      }
+      default: return null;
+    }
+  }
+
+  // Card fixture rows → the shape /api/whatif/cards sends (same steps as parseWhatifCards in server.js).
+  const DOORS = ['urgent', 'kids', 'fun'];
+  function whatifCards(rows) {
+    return rows.filter(r => DOORS.includes(String(r.door || '').toLowerCase()) && r.title && r.step_1).map(r => ({
+      id: String(r.id).toLowerCase(), door: String(r.door).toLowerCase(), sort: Number.isFinite(+r.sort) ? +r.sort : 99, title: r.title,
+      ages: ['All', 'Younger', 'Older', 'Mixed'].includes(r.ages) ? r.ages : 'All',
+      callCamp: String(r.call_camp || '').toUpperCase() === 'Y' || r.call_camp === true,
+      nurse: String(r.nurse_rule || '').toUpperCase() === 'Y' || r.nurse_rule === true,
+      steps: [r.step_1, r.step_2, r.step_3].filter(Boolean),
+      icons: String(r.step_icons || '').split(',').slice(0, 3).map(x => x.trim().toLowerCase()),
+      deeper: r.deeper || '', thanks: r.thank_you || '', search: String(r.search_words || '').toLowerCase(), visual: r.visual || '',
+    })).sort((a, b) => (DOORS.indexOf(a.door) - DOORS.indexOf(b.door)) || (a.sort - b.sort));
+  }
+
+  // ── Fake server ──────────────────────────────────────────────────
+  const json = (body, status) => Promise.resolve(new Response(body === null ? null : JSON.stringify(body),
+    { status: status || 200, headers: { 'Content-Type': 'application/json' } }));
+  const failOnce = new Set(P.failOnce || []);
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (input, opts) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const method = ((opts && opts.method) || 'GET').toUpperCase();
+    let body = {};
+    try { body = opts && opts.body ? JSON.parse(opts.body) : {}; } catch (e) { body = {}; }
+    const u = new URL(url, 'https://practice.invalid');
+    const path = u.pathname, q = Object.fromEntries(u.searchParams);
+    // Only the app's own relative API paths are answered; any absolute URL is refused.
+    const local = url.startsWith('/') && !url.startsWith('//');
+    if (local && failOnce.has(path)) {
+      failOnce.delete(path); tell('offline', { path });
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    if (local) {
+      if (path === '/api/client-config') return json({ token: 'practice', vapidPublicKey: '', gamesApiUrl: 'practice', demoMode: false, trainingMode: false, bus71Active: false });
+      if (path === '/api/config') return json({ scriptUrl: '' });
+      if (path === '/api/staff/login') {
+        const pin = String(body.pin || '');
+        const ok = String(body.busNumber) === BUS && pin === (P.pin || '1234' + BUS.padStart(2, '0'));
+        tell('login', { ok });
+        if (!ok) return json({ error: 'PIN not recognized' }, 401);
+        return json({ success: true, session: { busNumber: BUS, staffName: 'Practice Counselor', staffPhone: '', role: 'Counselor', isAdmin: false, loginTime: new Date().toISOString(), token: 'practice' } });
+      }
+      if (path === '/api/contacts') return json(contactsBody());
+      if (path === '/api/mark-read') {
+        const p = String(body.parentPhone || '');
+        if (p === 'attendance_' + BUS) threads.attendance.forEach(m => { m.read = true; });
+        const f = famByPhone(p); if (f) f.messages.forEach(m => { m.read = true; });
+        tell('open', { thread: p, attendance: p === 'attendance_' + BUS, family: f ? f.campers.join(' & ') : null });
+        return json({ success: true });
+      }
+      if (path === '/api/reply') {
+        const f = famByPhone(String(body.parentPhone || ''));
+        if (!f || !body.body) return json({ error: 'Missing required fields' }, 400);
+        f.messages.push({ dir: 'out', body: String(body.body), time: clockStr(), read: true, sender: 'Counselor' });
+        tell('reply', { family: f.campers.join(' & '), phone: f.id, body: String(body.body) });
+        return json({ success: true, sid: 'SMpractice', sids: ['SMpractice'] });
+      }
+      if (path === '/api/prepared/individual') {
+        const f = famByPhone(String(body.parentPhone || ''));
+        if (!f) return json({ error: 'Family not found in roster' }, 404);
+        const m = localMsg(); f.messages.push({ dir: 'out', body: m, time: clockStr(), read: true, sender: 'Counselor' });
+        tell('quick', { family: f.campers.join(' & '), phone: f.id });
+        return json({ success: true, sid: 'SMpractice', sids: ['SMpractice'], message: m });
+      }
+      if (path === '/api/broadcast') {
+        if (!body.body) return json({ error: 'Missing fields' }, 400);
+        FAMILIES.forEach(f => f.messages.push({ dir: 'out', body: String(body.body), time: clockStr(), read: true, sender: 'Counselor (broadcast)' }));
+        tell('broadcast', { body: String(body.body), sent: FAMILIES.length });
+        return json({ success: true, sent: FAMILIES.length, errors: [] });
+      }
+      if (path === '/api/bus/all-done') {
+        if (new Date().getHours() < 12) { tell('alldone', { ok: false, early: true }); return json({ error: 'All Done is for the afternoon drop-off — available after 12 PM.' }, 400); }
+        if (window.__allDone) { tell('alldone', { ok: true, again: true }); return json({ success: true, alreadyDone: true, time: window.__allDone }); }
+        window.__allDone = clockStr(); tell('alldone', { ok: true });
+        return json({ success: true, alreadyDone: false, time: window.__allDone });
+      }
+      if (path === '/api/gps/ping') { tell('gps', { lat: body.lat, lon: body.lon }); return json({ success: true }); }
+      if (path === '/api/subscribe') return json({ success: true });
+      if (path === '/api/award') return json({ award: null });
+      if (path === '/api/games/checkin') return json({ ok: true });
+      if (path === '/api/games/proxy') {
+        const r = games(method === 'GET' ? q : body);
+        return r === null ? json({ error: 'Action not permitted for this token' }, 403) : json(r);
+      }
+      if (path === '/api/whatif/cards') return realFetch(P.whatifCards || '../whatif-cards.json').then(r => r.json()).then(d => json({ version: 'practice', cards: whatifCards(d.cards || []), settings: d.settings || {} }));
+      if (path === '/api/whatif/open') { tell('whatif:open', { id: body.id || body.cardId || '' }); return json(null, 204); }
+    }
+    // Same-site static files the app loads itself (relative paths resolve under practice/app/bus/).
+    if (!local && !/^[a-z]+:/i.test(url)) return realFetch(input, opts);
+    tell('refused', { url: url.slice(0, 120), method });
+    return Promise.reject(new TypeError('Practice mode: request blocked'));
+  };
+  tell('shim', { ok: true });
+})();

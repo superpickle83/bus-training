@@ -335,6 +335,11 @@
       o('B', 'Log out every morning.', 'You stay signed in for up to 90 days.'),
       o('C', 'Turn on Airplane Mode.', 'That blocks everything.')],
       'A', 'On an iPhone, Bus Comms must be on your home screen with notifications allowed.'),
+  ], practice: [
+    { type: 'app', id: 'a-login', title: 'Sign in to your bus', setup: { session: false, clock: '2027-07-07T07:45:00' },
+      prompt: 'You’re on Bus 21. Your cell number ends in 1234. Sign in.',
+      hint: 'Your PIN is the last 4 digits of your cell, then your 2-digit bus number: 1234 + 21.',
+      goal: [{ event: 'login', ok: true }], why: 'You’re in. Your PIN is always your last 4 + your 2-digit bus number.' },
   ] };
 
   C['p2-screen'] = { video: 'videos/p2-screen', checks: [
@@ -371,6 +376,11 @@
       o('B', '“We’re about 10 minutes behind. Everyone’s safe!”'),
       o('C', 'A note about a camper’s behavior.', 'Never share one camper’s news with other families.')],
       'B', 'Broadcasts are for news that’s the same for everyone. Never include anything private about one camper.'),
+  ], practice: [
+    { type: 'app', id: 'a-broadcast', title: 'Message the whole bus', setup: { clock: '2027-07-07T07:45:00' },
+      prompt: 'Traffic on Route 17. Let every family on Bus 21 know you’re running about 15 minutes late.',
+      hint: 'Tap 📣 Broadcast in the bottom bar, type your message, then Send to All.',
+      goal: [{ event: 'broadcast' }], why: 'One broadcast reached all 8 families. Use it for news that affects the whole bus.' },
   ] };
 
   C['p2-alerts'] = { video: 'videos/p2-alerts', checks: [
@@ -389,6 +399,12 @@
       o('B', 'Text each family to confirm.', 'Camp already has the change.'),
       o('C', 'Nothing else.', 'Check the names so you know who to expect at each stop.')],
       'A', 'Check the highlighted names so you know who to expect, and match them with CampInTouch.'),
+  ], practice: [
+    { type: 'app', id: 'a-alert', title: 'Answer an attendance alert', timer: 180,
+      setup: { clock: '2027-07-07T15:31:00', seed: [{ thread: 'attendance', time: '3:30 PM', body: 'Attendance check: Zoe Okafor is marked absent today. Please confirm she is not on your bus.' }] },
+      prompt: 'An attendance alert just came in. Open it before the 3 minutes run out.',
+      hint: 'The 📋 Attendance thread is pinned at the top of your contact list. Tap it.',
+      goal: [{ event: 'open', attendance: true }], why: 'Opened in time. Opening the alert within 3 minutes stops the reminder text to your bus staff.' },
   ] };
 
   C['p2-gps'] = { video: 'videos/p2-gps', checks: [
@@ -407,6 +423,11 @@
       o('B', 'Camp follows up with a text to your bus’s counselors.'),
       o('C', 'Bus Comms logs you out.', 'It doesn’t. Camp texts your bus’s counselors.')],
       'B', 'If a location request goes unanswered for 3 minutes, camp texts your bus’s counselors.'),
+  ], practice: [
+    { type: 'app', id: 'a-locate', title: 'Dispatch needs your location', locationRequest: true, setup: { clock: '2027-07-07T08:10:00' },
+      prompt: 'Dispatch can’t see your bus on the map. Answer the location request.',
+      hint: 'Tap the dark “Location Requested” notification above the app.',
+      goal: [{ event: 'gps' }], why: 'Your location went to dispatch. Answer these right away so camp can find your bus.' },
   ] };
 
   C['p2-games'] = { video: 'videos/p2-games', checks: [
@@ -425,6 +446,12 @@
       o('B', 'After your bus submits.'),
       o('C', 'Only on Fridays.', 'They unlock every game day, after you submit.')],
       'B', 'Today’s Answers unlock after your bus submits.'),
+  ], practice: [
+    { type: 'app', id: 'a-games', title: 'Play today’s Bus Games', setup: { clock: '2027-07-07T08:40:00' },
+      prompt: 'It’s 8:40 on Wednesday and Bus Games are live. Play the round, then check Today’s Answers.',
+      hint: 'Tap the “Bus Games are LIVE” bar (or 🎮 Bus Games in the bottom bar). Read each question out loud, pick your bus’s answer, Submit. Then tap 📋 Today’s Answers.',
+      goal: [{ event: 'games:submit', say: 'Submitted! Now open 📋 Today’s Answers.' }, { event: 'games:answers', available: true }],
+      why: 'You played and checked the answers. Answers unlock only after your bus submits.' },
   ] };
 
   C['p2-alldone'] = { video: 'videos/p2-alldone', checks: [
@@ -443,6 +470,11 @@
       o('B', 'Text camp right away.'),
       o('C', 'Do nothing.', 'Dispatch thinks your route is finished. Tell them.')],
       'B', 'There’s no undo, so text camp right away and let them know your bus isn’t finished.'),
+  ], practice: [
+    { type: 'app', id: 'a-alldone', title: 'Tap All Done', setup: { clock: '2027-07-07T16:45:00' },
+      prompt: 'It’s 4:45. You’re off the bus and your last camper just went inside. Tell dispatch.',
+      hint: 'In the afternoon, the green ✅ All Done button is near the top, above your contact list (tap Show actions if it’s hidden). Tap it, then OK.',
+      goal: [{ event: 'alldone', ok: true }], why: 'Dispatch now sees Bus 21 is finished. One tap per bus is all it takes.' },
   ] };
 
   C['p2-whatif'] = { video: 'videos/p2-whatif', checks: [
@@ -461,6 +493,12 @@
       o('B', 'No, it needs signal.', 'It works offline once it has loaded.'),
       o('C', 'Only during bus runs.', 'It works any time once loaded.')],
       'A', 'It works without signal once it has loaded, so open it with signal before your run.'),
+  ], practice: [
+    { type: 'app', id: 'a-whatif', title: 'A camper threw up', setup: { clock: '2027-07-07T08:10:00' },
+      prompt: 'On the morning run, a camper throws up. Find what to do in What if..?, then reach Call camp.',
+      hint: 'Tap the gold “? What if..?” button, then search “throw up” or look under Something’s wrong. Call camp is on the card.',
+      goal: [{ event: 'whatif:open', id: 'sick-throwup', say: 'Good. Now find Call camp on the card.' }, { event: 'link', href: 'tel:+1845' }],
+      why: 'You found the card and reached Call camp. In a real emergency, keep everyone safe first, then call.' },
   ] };
 
   C['p2-help'] = { video: 'videos/p2-help', checks: [

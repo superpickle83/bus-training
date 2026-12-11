@@ -105,6 +105,13 @@
   .cardkey > div { display:flex; gap:10px; align-items:flex-start; font-size:15px; line-height:1.4; margin-top:8px; }
   .cardkey img { width:24px; height:24px; flex:none; margin-top:1px; }
   .cardcap { font-size:14px; color:var(--muted); margin:2px 0 0; }
+  .pbstage { position:relative; border:2px solid var(--purple); border-radius:18px; overflow:hidden; background:#fff; margin:8px 0; }
+  .pbbanner { background:var(--gold); color:var(--purple); font-weight:800; font-size:13px; text-align:center; padding:4px; }
+  .pbframe { display:block; width:100%; height:min(600px, calc(100vh - 170px)); height:min(600px, calc(100dvh - 170px)); min-height:420px; border:0; }
+  .pbtimer { background:var(--purple); color:#fff; font-weight:700; font-size:14px; text-align:center; padding:4px; }
+  .pbpush { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; background:#1E1040; color:#fff; border:0; padding:10px 12px; font-size:14px; cursor:pointer; }
+  .pbhint summary { cursor:pointer; color:var(--purple); font-weight:600; font-size:14px; }
+  .pbhint div { font-size:14px; margin:4px 0; }
   .dots { display:flex; justify-content:center; gap:6px; margin:10px 0 4px; }
   .dots i { width:8px; height:8px; border-radius:50%; background:var(--border); }
   .dots i.seen { background:#C4B5DD; } .dots i.on { background:var(--purple); }
@@ -169,6 +176,7 @@
 <script src="content.js"></script>
 <script src="content2.js"></script>
 <script src="player.js"></script>
+<script src="practice/app/runner.js"></script>
 <script>
 (function () {
   'use strict';
@@ -542,6 +550,8 @@
     const progress = [];
     mods.slice(0, count).forEach(m => m.steps.forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-20T12:00:00Z' })));
     if (PREVIEW === 'mid') progress.push({ moduleId: mods[count].id, step: mods[count].steps[0], status: 'done', completedAt: '2027-05-21T12:00:00Z' });
+    // Preview shortcut to a module's practice: ?preview=0&jump=do#/m/<module> (media + check marked done everywhere).
+    if (params.get('jump') === 'do') mods.forEach(m => m.steps.filter(s => s !== 'do').forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-21T12:00:00Z' })));
     return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, bus: '7', progress, dueDate: '2027-06-19', surveySubmitted: false,
       whatsnew: [{ item: '"All Done" button', description: 'Tap it after the last drop-off.', moduleId: 'p2-alldone' },
                  { item: 'Staff absence procedure', description: 'Form always; under 24 hours also call or text.', moduleId: 'p1-welcome' },

@@ -159,6 +159,7 @@ const server = http.createServer((req, res) => {
   // Every video exists now, so hide this one's metadata to exercise the placeholder.
   await bctx.route('**/videos/p2-broadcast.json', r => r.fulfill({ status: 404, body: '' }));
   p = await open(`${base}?preview=0&path=new#/m/p2-broadcast`);
+  await p.evaluate(() => { delete window.TRAIN_CONTENT['p2-broadcast'].practice; }); // exercise the "coming soon" path
   await p.waitForSelector('text=Video coming soon');
   assert(await p.locator('.scenes li').count() >= 6, 'draft scenes shown');
   await p.locator('button.primary', { hasText: 'Preview only: mark as watched' }).click();
