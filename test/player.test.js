@@ -1,4 +1,5 @@
-// Stage 4 flow in a real browser (Edge: needs H.264) using ?preview= sample state (no network, nothing saved).
+// Stage 4 flow in a real browser that can play H.264 MP4, using ?preview= sample state (no network, nothing saved).
+// Browser: CHROME_PATH if set, else the first of Playwright's Chromium, Edge, Chrome that reports H.264 support.
 // Run: PLAYWRIGHT_PATH=<playwright> node test/player.test.js
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
@@ -18,11 +19,27 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`;
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'msedge' });
+  const H264 = 'video/mp4; codecs="avc1.42E01E"';
+  async function launchWithH264() {
+    const tries = process.env.CHROME_PATH ? [{ executablePath: process.env.CHROME_PATH }] : [{}, { channel: 'msedge' }, { channel: 'chrome' }];
+    for (const opt of tries) {
+      let b; try { b = await chromium.launch(opt); } catch (e) { continue; }
+      const pg = await b.newPage();
+      const ok = await pg.evaluate(t => document.createElement('video').canPlayType(t), H264);
+      await pg.close();
+      if (ok) return b;
+      await b.close();
+    }
+    throw new Error('No installed browser can play H.264 MP4. Install Edge or Chrome, or set CHROME_PATH.');
+  }
+  const browser = await launchWithH264();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const external = []; ctx.on('request', rq => { if (!rq.url().startsWith(base) && !rq.url().startsWith('data:') && !rq.url().startsWith('blob:')) external.push(rq.url()); });
   const errors = [];
-  const open = async (url) => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); await p.waitForSelector('#detail:not([hidden]) .card'); return p; };
+  // This test is about watching and checking; practice has its own test (practice-app.test.js), so it's hidden here.
+  const open = async (url) => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(url); await p.waitForSelector('#detail:not([hidden]) .card');
+    await p.evaluate(() => { Object.values(window.TRAIN_CONTENT).forEach(c => { delete c.practice; }); }); return p; };
+  const skipPractice = async p => { const b = p.locator('button.primary', { hasText: 'Preview only: mark practice done' }); await b.waitFor(); await b.click(); };
   const vid = p => p.locator('video');
   const playFast = async (p, rate = 4) => { await vid(p).evaluate((v, r) => { v.playbackRate = r; }, rate); await p.locator('button', { hasText: /^▶ Play$/ }).click(); };
   const answer = async (p, letter) => p.locator('.opt', { hasText: new RegExp('^' + letter + '\\s') }).click();
@@ -39,7 +56,7 @@ const server = http.createServer((req, res) => {
   await p.waitForTimeout(500);
   assert((await vid(p).evaluate(v => v.currentTime)) < 2, 'first viewing: cannot seek ahead');
   await playFast(p);
-  await p.waitForSelector('.opt', { timeout: 40000 });
+  await p.waitForSelector('.opt', { timeout: 90000 }); // ~21 s of real 4× playback; room for a busy machine
   console.log('new: video completed from real playback, check unlocked');
   await answer(p, 'A');                                           // wrong
   assert(await p.locator('.bad').count() === 1, 'wrong answer gets feedback');
@@ -48,6 +65,7 @@ const server = http.createServer((req, res) => {
   await p.locator('button', { hasText: 'Next question' }).click();
   await answer(p, 'B'); await p.locator('button', { hasText: 'Next question' }).click();
   await answer(p, 'B'); await p.locator('button', { hasText: 'Finish' }).click();
+  await skipPractice(p);
   await p.waitForSelector('text=Module complete');
   const st1 = await p.evaluate(() => 1);
   await p.locator('button', { hasText: 'Not really' }).click();
@@ -76,6 +94,7 @@ const server = http.createServer((req, res) => {
   const t0 = await vid(p).evaluate(v => v.currentTime);
   assert(t0 > 40, 'starts at the new chapter, not 0:00 (' + t0 + ')');
   await playFast(p);
+  await skipPractice(p);
   await p.waitForSelector('text=Module complete', { timeout: 30000 });
   assert(/tested out/.test(await p.locator('.steps').innerText()), 'marked tested out');
   await p.close();
@@ -91,7 +110,7 @@ const server = http.createServer((req, res) => {
   await p.waitForSelector('video');
   assert(!/just the new part/.test(await p.locator('.panel').innerText()), 'full video after a miss');
   await playFast(p);
-  await p.waitForSelector('.opt', { timeout: 40000 });
+  await p.waitForSelector('.opt', { timeout: 90000 }); // ~21 s of real 4× playback; room for a busy machine
   console.log('returning test-out miss ok');
   await p.close();
 

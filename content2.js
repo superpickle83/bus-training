@@ -431,7 +431,7 @@
     { type: 'app', id: 'a-gps-share', title: 'Share My Location for the whole run', setup: { app: 'gps', bus: '24', session: false, clock: '2027-07-07T07:40:00' },
       prompt: 'Bus 24 has no GPS tracker, so your phone shares the location. Sign in to Share My Location (your cell ends in 1234), start sharing, then end the session when you get to camp.',
       hint: 'Your GPS PIN is the last 4 of your cell + your bus: 1234 + 24. Tap Start Sharing — 90 Min. When you arrive, tap End Session.',
-      goal: [{ event: 'login', ok: true, say: 'You’re in. Now start sharing.' }, { event: 'gps', app: 'gps', say: 'You’re sharing! Pretend you just pulled into camp: end the session.' }, { event: 'gps:end' }],
+      goal: [{ event: 'login', ok: true, say: 'You’re in. Now start sharing.' }, { event: 'gps', app: 'gps', manual: false, say: 'You’re sharing! Pretend you just pulled into camp: end the session.', miss: 'That was Share Now (one spot, one time). For the whole run, tap Start Sharing — 90 Min.' }, { event: 'gps:end' }],
       why: 'Start Sharing sends your spot every 3 minutes for 90 minutes. End it when the run is over.' },
     { type: 'app', id: 'a-gps-now', title: 'Share your exact spot', setup: { app: 'gps', bus: '24', clock: '2027-07-07T16:20:00' },
       prompt: 'Your bus broke down on the way home. Dispatch needs your exact spot right now. Use Share Now, move the pin to where the bus is, and send it.',

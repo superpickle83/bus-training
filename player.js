@@ -313,7 +313,7 @@
 
   function matchDrill(box, env, d, onNext, more) {
     const { h } = env;
-    const picks = {};
+    const picks = {}, stats = tracker(env, d);
     box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt));
     const fb = h('div', { role: 'status', 'aria-live': 'polite' });
     const rows = d.items.map((it, k) => {
@@ -327,7 +327,8 @@
       let wrong = 0;
       d.items.forEach((it, k) => { const ok = picks[k] === it.answer; rows[k].classList.toggle('wrong', !ok); rows[k].classList.toggle('right', ok); if (!ok) wrong++; });
       fb.textContent = '';
-      if (wrong) { fb.append(h('div', { class: 'bad' }, `${wrong} to fix — the ones outlined in red. Try again.`)); return; }
+      if (wrong) { stats.miss(); fb.append(h('div', { class: 'bad' }, `${wrong} to fix — the ones outlined in red. Try again.`)); return; }
+      stats.finish();
       rows.forEach(r => r.querySelectorAll('button').forEach(b => b.disabled = true));
       check.remove(); fb.append(h('div', { class: 'good' }, '✓ All correct!'), doneBtn(h, more, onNext));
     });
@@ -336,6 +337,7 @@
 
   function orderDrill(box, env, d, onNext, more) {
     const { h } = env;
+    const stats = tracker(env, d);
     const shuffled = d.steps.map((s, k) => ({ s, k }));
     for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
     if (shuffled.every((x, i) => x.k === i)) shuffled.push(shuffled.shift()); // never start already in order
@@ -350,8 +352,9 @@
         fb.textContent = '';
         if (x.k === nextK) {
           nextK++; b.remove(); done.append(h('li', {}, x.s));
-          if (nextK === d.steps.length) fb.append(h('div', { class: 'good' }, '✓ That’s the right order!'), doneBtn(h, more, onNext));
+          if (nextK === d.steps.length) { stats.finish(); fb.append(h('div', { class: 'good' }, '✓ That’s the right order!'), doneBtn(h, more, onNext)); }
         } else {
+          stats.miss();
           b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 600);
           fb.append(h('div', { class: 'bad' }, `Not yet — what comes ${nextK === 0 ? 'first' : 'next'}?`));
         }
@@ -369,6 +372,7 @@
   // screen reader); a tap anywhere else marks the miss and lights up the right spot with the reason.
   function tapDrill(box, env, d, onNext, more) {
     const { h } = env;
+    const stats = tracker(env, d);
     const fb = h('div', { role: 'status', 'aria-live': 'polite' });
     const [x, y, w, ht] = d.target;
     const tgt = h('button', { class: 'tgt', 'aria-label': d.label || 'Tap here', style: `left:${x}%;top:${y}%;width:${w}%;height:${ht}%` });
@@ -378,11 +382,12 @@
     tgt.addEventListener('click', e => {
       e.stopPropagation(); if (done) return; done = true;
       frame.querySelectorAll('.dot').forEach(n => n.remove());
-      tgt.classList.remove('show'); tgt.classList.add('ok'); fb.textContent = '';
+      tgt.classList.remove('show'); tgt.classList.add('ok'); fb.textContent = ''; stats.finish();
       fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, onNext));
     });
     frame.addEventListener('click', e => {
       if (done) return;
+      stats.miss();
       const r = frame.getBoundingClientRect();
       frame.querySelectorAll('.dot').forEach(n => n.remove());
       frame.append(h('span', { class: 'dot', style: `left:${100 * (e.clientX - r.left) / r.width}%;top:${100 * (e.clientY - r.top) / r.height}%` }));
@@ -402,18 +407,25 @@
     const note = h('div', { class: 'pbnote', role: 'status', 'aria-live': 'polite' });
     const stage = h('div', { class: 'pbstage' }, h('div', { class: 'pbbanner' }, 'Practice mode · nothing is sent'));
     const hint = h('details', { class: 'pbhint' }, h('summary', {}, 'Need a hint?'), h('div', {}, d.hint || ''));
-    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), hint, note, stage, fb);
+    const restart = h('button', { class: 'pbrestart' }, '↺ Start this practice over');
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), hint, note, stage, restart, fb);
     if (!window.PracticeBus) { fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Refresh and try again.')); return; }
+    const stats = tracker(env, d);
+    hint.addEventListener('toggle', () => { if (hint.open) stats.hint(); });
     const goal = d.goal || [];
     let step = 0, done = false, session = null, timer = null;
     const matches = (g, type, data) => g.event === type && Object.keys(g).every(k => k === 'event' || k === 'say' || k === 'miss' ||
       (k === 'href' ? String(data.href || '').startsWith(g.href) : data[k] === g[k]));
     const finish = () => {
-      done = true; clearInterval(timer);
+      done = true; clearInterval(timer); restart.remove();
+      stats.finish();
       fb.textContent = '';
       fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, () => { if (session) session.stop(); onNext(); }));
     };
     const say = (cls, text) => { note.textContent = ''; note.append(h('div', { class: cls }, text)); };
+    const miss = text => { stats.miss(); say('bad', text); };
+    // Real actions in the app (something "sent"). One that isn't this task's next step gets a note and counts as a miss.
+    const ACTIONS = ['reply', 'quick', 'broadcast', 'location', 'alldone', 'gps', 'gps:end', 'games:submit', 'login'];
     const onEvent = (type, data) => {
       if (done) return;
       if (type === 'link') {
@@ -421,16 +433,42 @@
         say('soon', `In the real app this would ${what}. In practice, nothing happens.`);
       }
       if (type === 'offline') say('bad', 'No signal! Your message didn’t send. Check that it’s still in the box, then send it again.');
-      if (type === 'alldone' && data.early) say('bad', 'Not yet — All Done is only for the afternoon, after your last drop-off.');
-      if (type === 'login' && !data.ok) say('bad', 'That PIN didn’t work. It’s the last 4 digits of your cell + your 2-digit bus number.');
-      if (type === 'refused') say('bad', 'That part of the app isn’t in practice mode.');
-      if (step < goal.length && goal[step].event === type && goal[step].miss && !matches(goal[step], type, data)) say('bad', goal[step].miss);
-      if (step < goal.length && matches(goal[step], type, data)) {
+      if (type === 'refused') miss('That part of the app isn’t in practice mode. Tap “Start this practice over” if you’re stuck.');
+      const want = goal[step];
+      if (want && matches(want, type, data)) {
         step++;
         if (step === goal.length) finish();
-        else if (goal[step - 1].say) say('good', goal[step - 1].say);
+        else if (want.say) say('good', want.say);
+        return;
+      }
+      if (type === 'alldone' && data.early) return miss('Not yet — All Done is only for the afternoon, after your last drop-off.');
+      if (type === 'login' && !data.ok) return miss('That PIN didn’t work. It’s the last 4 digits of your cell + your 2-digit bus number.');
+      if (type === 'games:answers' && !data.available) return miss('Today’s Answers unlock after your bus submits. Play the round first.');
+      if (want && want.event === type && want.miss) return miss(want.miss);
+      if (ACTIONS.indexOf(type) >= 0 && !(type === 'login' && data.ok)) {
+        miss('That worked in the app, but it isn’t what this task asks. Read the task again, or open the hint.');
       }
     };
+    const startApp = () => {
+      step = 0; note.textContent = '';
+      return window.PracticeBus.start(stage, d, onEvent).then(s => {
+        session = s;
+        if (d.locationRequest) {
+          const ping = h('button', { class: 'pbpush' }, h('b', {}, '📍 Location Requested'), h('span', {}, `Dispatch needs Bus ${(d.setup && d.setup.bus) || 21}'s location. Tap to share.`));
+          ping.addEventListener('click', () => { ping.remove(); s.locationRequest(); });
+          stage.insertBefore(ping, s.frame);
+        }
+      });
+    };
+    // Starting over swaps in a fresh copy of the app (made-up data and clock reset). For when a counselor logs out,
+    // wanders off, or wants a clean try.
+    restart.addEventListener('click', () => {
+      if (done) return;
+      stats.restart();
+      if (session) session.stop();
+      stage.querySelectorAll('.pbpush').forEach(n => n.remove());
+      startApp().then(() => say('soon', 'Fresh start! Same task as above.'));
+    });
     if (d.timer) {
       const end = Date.now() + d.timer * 1000;
       const clock = h('div', { class: 'pbtimer', 'aria-live': 'off' });
@@ -441,19 +479,28 @@
       };
       tick(); timer = setInterval(() => { if (!stage.isConnected) { clearInterval(timer); if (session) session.stop(); return; } tick(); }, 1000);
     }
-    window.PracticeBus.start(stage, d, onEvent).then(s => {
-      session = s;
-      box.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      if (d.locationRequest) {
-        const ping = h('button', { class: 'pbpush' }, h('b', {}, '📍 Location Requested'), h('span', {}, `Dispatch needs Bus ${(d.setup && d.setup.bus) || 21}'s location. Tap to share.`));
-        ping.addEventListener('click', () => { ping.remove(); s.locationRequest(); });
-        stage.insertBefore(ping, s.frame);
-      }
-    }).catch(() => fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Check your connection and try again.')));
+    startApp().then(() => box.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+      .catch(() => fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Check your connection and try again.')));
+  }
+
+  // Practice stats for the dashboard: wrong tries, hint opened, restarts and time, saved once when a drill is done.
+  function tracker(env, d) {
+    const t0 = Date.now(); let misses = 0, hint = false, restarts = 0, sent = false;
+    return {
+      miss: () => { misses++; },
+      hint: () => { hint = true; },
+      restart: () => { restarts++; },
+      finish: () => {
+        if (sent || !d.id) return; sent = true;
+        env.api('practice', { moduleId: env.mod.id, drillId: d.id, misses: Math.min(misses, 99), hint,
+          restarts: Math.min(restarts, 20), secs: Math.min(Math.round((Date.now() - t0) / 1000), 3600) });
+      },
+    };
   }
 
   function scenarioDrill(box, env, d, onNext, more) {
     const { h } = env;
+    const stats = tracker(env, d);
     const fb = h('div', { role: 'status', 'aria-live': 'polite' });
     box.append(h('p', { style: 'margin:0 0 6px' }, d.text));
     if (d.img) box.append(shot(h, d));
@@ -462,9 +509,9 @@
       b.addEventListener('click', () => {
         fb.textContent = '';
         if (op.k === d.correct) {
-          b.classList.add('right'); opts.forEach(x => x.disabled = true);
+          b.classList.add('right'); opts.forEach(x => x.disabled = true); stats.finish();
           fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, onNext));
-        } else { b.classList.add('wrong'); b.disabled = true; fb.append(h('div', { class: 'bad' }, 'Not quite — ' + (op.note || 'try another answer.'))); }
+        } else { stats.miss(); b.classList.add('wrong'); b.disabled = true; fb.append(h('div', { class: 'bad' }, 'Not quite — ' + (op.note || 'try another answer.'))); }
       });
       return b;
     });

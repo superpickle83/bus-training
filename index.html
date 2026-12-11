@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// Version check: GitHub Pages lets phones keep these files for ~10 minutes. version.json is fetched fresh on every
+// open; if a newer version is live, the page and its scripts are refreshed once (scripts/bump-version.js sets both).
+window.TRAIN_V = '20261211-153837';
+(function () {
+  try {
+    fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.v || j.v === window.TRAIN_V || sessionStorage.getItem('dkTrain_reloadedFor') === j.v) return;
+      sessionStorage.setItem('dkTrain_reloadedFor', j.v);
+      fetch(location.href.split('#')[0], { cache: 'reload' }).then(function () { location.reload(); }, function () {});
+    }).catch(function () {});
+  } catch (e) { /* old browser: keep the cached copy */ }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -12,10 +26,10 @@
   body { margin:0; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; background:var(--cream); color:var(--ink); }
   header { background:var(--purple); color:#fff; padding:14px 16px 12px; }
   header h1 { margin:0; font-size:19px; line-height:1.2; }
-  .sub { margin:2px 0 0; opacity:.85; font-size:13px; }
+  .sub { margin:2px 0 0; opacity:.85; font-size:14px; }
   .shot { margin:8px auto 10px; max-width:340px; }
   .shot img { display:block; width:100%; border:1px solid var(--border); border-radius:14px; }
-  .shot figcaption { font-size:11px; color:var(--muted); text-align:center; margin-top:4px; }
+  .shot figcaption { font-size:14px; color:var(--muted); text-align:center; margin-top:4px; }
   .tapframe { position:relative; cursor:pointer; }
   .tapframe .tgt { position:absolute; background:transparent; border:0; padding:0; margin:0; min-height:0; width:auto; border-radius:6px; cursor:pointer; }
   .tapframe .tgt:focus-visible { outline:3px solid var(--purple); }
@@ -24,14 +38,14 @@
   .tapframe .dot { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; border:3px solid #C62828; pointer-events:none; }
   @keyframes tgtpulse { 50% { outline-color:var(--purple); } }
   @media (prefers-reduced-motion: reduce) { .tapframe .tgt.show { animation:none; } }
-  .chip { display:inline-block; background:var(--gold); color:var(--purple); border-radius:12px; padding:1px 10px; font-size:12px; font-weight:700; margin-left:6px; }
+  .chip { display:inline-block; background:var(--gold); color:var(--purple); border-radius:12px; padding:1px 10px; font-size:14px; font-weight:700; margin-left:6px; }
   .bar { height:8px; background:rgba(255,255,255,.25); border-radius:4px; margin:10px 0 4px; overflow:hidden; }
   .bar > i { display:block; height:100%; background:var(--gold); border-radius:4px; }
-  .prog { display:flex; justify-content:space-between; font-size:13px; }
+  .prog { display:flex; justify-content:space-between; font-size:14px; }
   main { max-width:480px; margin:0 auto; padding:12px 14px 16px; }
   .card { background:#fff; border:2px solid var(--border); border-radius:10px; padding:14px; margin-bottom:10px; }
   .card h2 { margin:0 0 4px; font-size:16px; }
-  .note { font-size:13px; color:var(--muted); }
+  .note { font-size:14px; color:var(--muted); }
   label { display:block; font-weight:700; margin:10px 0 6px; }
   input[type=text], input:not([type]) { width:100%; font:inherit; font-size:18px; padding:12px; border:2px solid var(--border); border-radius:8px; }
   button { font:inherit; font-weight:700; min-height:44px; padding:0 16px; border-radius:8px; border:none; cursor:pointer; }
@@ -41,25 +55,25 @@
   .err { color:#B91C1C; font-weight:600; margin-top:8px; }
   .next { border-color:var(--gold); background:var(--gold-light); }
   .steps { display:flex; gap:6px; margin:8px 0 2px; flex-wrap:wrap; }
-  .st { font-size:12px; font-weight:700; padding:3px 9px; border-radius:10px; background:#fff; border:1px solid var(--border); color:var(--muted); }
+  .st { font-size:14px; font-weight:700; padding:3px 9px; border-radius:10px; background:#fff; border:1px solid var(--border); color:var(--muted); }
   .st.done { background:var(--green-light); border-color:#86EFAC; color:#166534; }
   .st.cur { background:var(--purple); border-color:var(--purple); color:#fff; }
   .row { display:flex; align-items:center; gap:8px; min-height:44px; width:100%; padding:6px 10px; border-radius:8px; background:#fff; color:var(--ink); border:1px solid var(--border); margin-bottom:6px; font-size:14px; text-align:left; }
   .row .t { flex:1; font-weight:600; }
-  .row .m { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .row .m { font-size:14px; color:var(--muted); white-space:nowrap; }
   .row.cur { border:2px solid var(--purple); background:var(--purple-light); }
   .row.done { background:var(--green-light); border-color:#BBF7D0; }
-  .row .go { min-height:36px; padding:0 12px; font-size:13px; background:var(--purple); color:#fff; }
-  .tag { font-size:11px; font-weight:800; padding:1px 7px; border-radius:8px; background:var(--gold); color:var(--purple); white-space:nowrap; }
+  .row .go { min-height:44px; padding:0 12px; font-size:14px; background:var(--purple); color:#fff; }
+  .tag { font-size:14px; font-weight:800; padding:1px 7px; border-radius:8px; background:var(--gold); color:var(--purple); white-space:nowrap; }
   .partline { display:flex; justify-content:space-between; align-items:center; min-height:44px; width:100%; background:#fff; border:1px solid var(--border); color:var(--ink); margin-bottom:6px; text-align:left; font-size:14px; }
   .partline.done { background:var(--green-light); border-color:#BBF7D0; }
-  .parthead { font-size:12px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; color:var(--purple); margin:8px 2px 6px; }
+  .parthead { font-size:14px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; color:var(--purple); margin:8px 2px 6px; }
   .foot { display:flex; justify-content:space-between; align-items:center; margin-top:4px; }
   .absent { background:#fff; border:2px solid var(--purple); color:var(--purple); min-height:44px; }
   .sheet { background:#fff; border:2px solid var(--purple); border-radius:10px; padding:14px; margin-top:8px; }
   .sheet .btnrow { display:flex; gap:8px; }
   .sheet .btnrow a { flex:1; display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:8px; background:var(--purple); color:#fff; font-weight:700; text-decoration:none; }
-  .sheet .small { font-size:13px; }
+  .sheet .small { font-size:14px; }
   .seg { display:flex; gap:8px; margin:8px 0; }
   .seg button { flex:1; background:var(--purple-light); color:var(--purple-dark); }
   .seg button[aria-pressed=true] { background:var(--purple); color:#fff; }
@@ -83,10 +97,10 @@
   .vrow { display:flex; justify-content:space-between; align-items:center; }
   [hidden] { display:none !important; }
   .savepill { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:50;
-    background:var(--purple); color:#fff; font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px;
+    background:var(--purple); color:#fff; font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px;
     box-shadow:0 4px 14px rgba(0,0,0,.18); pointer-events:none; white-space:nowrap; }
   .savepill.warn { background:#8A3B00; }
-  .banner { background:var(--gold); color:var(--purple); text-align:center; font-weight:700; font-size:13px; padding:4px; }
+  .banner { background:var(--gold); color:var(--purple); text-align:center; font-weight:700; font-size:14px; padding:4px; }
   .soon { text-align:center; background:var(--purple-light); border-radius:10px; padding:14px 12px; }
   .soonicon { font-size:28px; }
   .scenes { margin:10px 0 0; padding-left:22px; font-size:14px; }
@@ -101,17 +115,18 @@
   .cardimgs { display:flex; flex-direction:column; gap:8px; margin:0 0 10px; }
   .cardimg { display:block; width:100%; height:auto; border-radius:14px; pointer-events:none; -webkit-user-drag:none; }
   .cardshot { margin:4px 0 10px; border:1px solid var(--border); border-radius:12px; padding:8px; }
-  .cardshot figcaption { font-size:11px; color:var(--muted); text-align:center; margin-top:4px; }
+  .cardshot figcaption { font-size:14px; color:var(--muted); text-align:center; margin-top:4px; }
   .cardkey > div { display:flex; gap:10px; align-items:flex-start; font-size:15px; line-height:1.4; margin-top:8px; }
   .cardkey img { width:24px; height:24px; flex:none; margin-top:1px; }
   .cardcap { font-size:14px; color:var(--muted); margin:2px 0 0; }
   .pbstage { position:relative; border:2px solid var(--purple); border-radius:18px; overflow:hidden; background:#fff; margin:8px 0; }
-  .pbbanner { background:var(--gold); color:var(--purple); font-weight:800; font-size:13px; text-align:center; padding:4px; }
+  .pbbanner { background:var(--gold); color:var(--purple); font-weight:800; font-size:14px; text-align:center; padding:4px; }
   .pbframe { display:block; width:100%; height:min(600px, calc(100vh - 170px)); height:min(600px, calc(100dvh - 170px)); min-height:420px; border:0; }
   .pbtimer { background:var(--purple); color:#fff; font-weight:700; font-size:14px; text-align:center; padding:4px; }
   .pbpush { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; background:#1E1040; color:#fff; border:0; padding:10px 12px; font-size:14px; cursor:pointer; }
-  .pbhint summary { cursor:pointer; color:var(--purple); font-weight:600; font-size:14px; }
+  .pbhint summary { cursor:pointer; color:var(--purple); font-weight:600; font-size:15px; min-height:44px; display:flex; align-items:center; }
   .pbhint div { font-size:14px; margin:4px 0; }
+  .pbrestart { display:block; width:100%; min-height:44px; margin:0 0 8px; background:#fff; color:var(--purple); border:1px solid var(--border); font-weight:600; font-size:15px; }
   .dots { display:flex; justify-content:center; gap:6px; margin:10px 0 4px; }
   .dots i { width:8px; height:8px; border-radius:50%; background:var(--border); }
   .dots i.seen { background:#C4B5DD; } .dots i.on { background:var(--purple); }
@@ -122,7 +137,7 @@
   .matchrow.wrong { border-color:#FCA5A5; background:#FEF2F2; } .matchrow.right { border-color:#86EFAC; background:var(--green-light); }
   .matchrow .ml { font-weight:700; font-size:14px; margin-bottom:6px; }
   .matchrow .mc { display:flex; flex-wrap:wrap; gap:6px; }
-  .chipbtn { min-height:40px; padding:0 10px; font-size:13px; background:#fff; color:var(--purple-dark); border:1px solid var(--border); }
+  .chipbtn { min-height:44px; padding:0 10px; font-size:14px; background:#fff; color:var(--purple-dark); border:1px solid var(--border); }
   .chipbtn[aria-pressed=true] { background:var(--purple); color:#fff; border-color:var(--purple); }
   .ordered { margin:0 0 6px; padding-left:22px; font-weight:600; color:#166534; }
   .ordered li { padding:4px 0; }
@@ -171,12 +186,12 @@
   <section id="detail" hidden></section>
 </main>
 
-<script src="config.js"></script>
-<script src="modules.js"></script>
-<script src="content.js"></script>
-<script src="content2.js"></script>
-<script src="player.js"></script>
-<script src="practice/app/runner.js"></script>
+<script src="config.js?v=20261211-153837"></script>
+<script src="modules.js?v=20261211-153837"></script>
+<script src="content.js?v=20261211-153837"></script>
+<script src="content2.js?v=20261211-153837"></script>
+<script src="player.js?v=20261211-153837"></script>
+<script src="practice/app/runner.js?v=20261211-153837"></script>
 <script>
 (function () {
   'use strict';
@@ -444,7 +459,7 @@
   // Progress is applied on the phone right away so the next screen appears instantly; the save goes into an
   // outbox (kept in localStorage, so a closed tab or lost signal doesn't lose it) and is sent in order in the
   // background. Each saved item carries the session it was made with. Preview mode never sends anything.
-  const WRITES = ['step', 'answer', 'rate'];
+  const WRITES = ['step', 'answer', 'rate', 'practice'];
   function applyLocal(action, data) {
     if (action !== 'step' || !state) return;
     let r = state.progress.find(x => x.moduleId === data.moduleId && x.step === data.step);

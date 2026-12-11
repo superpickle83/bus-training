@@ -26,6 +26,8 @@ const EV = [
   ['s1', 'answer', 'p2-login', '2027-06-01T13:06:10.000Z', 'q1:A:1'],
   ['s1', 'open', '', '2027-06-03T13:00:00.000Z', ''],
   ['gone', 'open', '', '2027-06-04T13:00:00.000Z', ''],
+  ['s1', 'practice', 'p2-games', '2027-06-01T13:10:00.000Z', 'a-games:2:1:0:95'],
+  ['s1', 'practice', 'p2-games', '2027-06-02T13:05:00.000Z', 'a-games:0:0:0:40'],
 ];
 gs.__ev = EV;
 const act = vm.runInContext('dashActivity_(__ev, { s1: true })', gs);
@@ -37,6 +39,21 @@ assert.strictEqual(act.s1.lastSignin, '2027-06-01T13:00:00.000Z');
 assert.deepStrictEqual(JSON.parse(JSON.stringify(act.s1.missed)), { 'p2-login:q1': 1 });
 assert.strictEqual(act.s1.history[0].at, '2027-06-03T13:00:00.000Z', 'newest first');
 assert.ok(act.s1.history.every(h => h.type !== 'answer'), 'answers are not listed as visits');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(act.s1.practice)), { 'p2-games:a-games': { misses: 2, hint: true, restarts: 0, secs: 95 } }, 'practice: the first run is kept');
+assert.ok(act.s1.history.every(h => h.type !== 'practice'), 'practice rows are not listed as visits');
+
+// practice_ API: validated, then one T_Events row.
+{
+  const logged = [];
+  gs.verifySession_ = t => (t === 'good' ? { staffId: 's1' } : null);
+  gs.logEvent_ = (...a) => logged.push(a);
+  const call = r => { gs.__r = r; return JSON.parse(JSON.stringify(vm.runInContext('practice_(__r)', gs))); };
+  assert.deepStrictEqual(call({ session: 'bad', moduleId: 'p2-games', drillId: 'a-games', misses: 0, restarts: 0, secs: 5 }), { ok: false, error: 'session' });
+  for (const bad of [{ misses: -1 }, { misses: 100 }, { secs: 1.5 }, { restarts: 21 }, { drillId: 'A B' }, { moduleId: 'x' }])
+    assert.strictEqual(call(Object.assign({ session: 'good', moduleId: 'p2-games', drillId: 'a-games', misses: 0, restarts: 0, secs: 5 }, bad)).error, 'bad_request');
+  assert.deepStrictEqual(call({ session: 'good', moduleId: 'p2-games', drillId: 'a-games', misses: 3, hint: true, restarts: 1, secs: 120 }), { ok: true });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(logged)), [['s1', 'practice', 'p2-games', 'a-games:3:1:1:120']]);
+}
 
 // The dashboard never sends anonymous feedback times (they could be matched to activity).
 const dashSrc = read('apps-script/Dashboard.gs');
@@ -71,9 +88,11 @@ const DATA = {
     { staffId: 'd', moduleId: 'p2-login', step: 'watch', status: 'done', testedOut: 'Yes', score: null, attempts: 0, completedAt: '' },
   ],
   activity: {
-    a: { firstOpened: '2027-06-01T13:00:00.000Z', lastActive: '2027-06-09T13:00:00.000Z', lastSignin: '2027-06-01T13:00:00.000Z', visits: 4, history: [], missed: {} },
+    a: { firstOpened: '2027-06-01T13:00:00.000Z', lastActive: '2027-06-09T13:00:00.000Z', lastSignin: '2027-06-01T13:00:00.000Z', visits: 4, history: [], missed: {},
+      practice: { 'p2-games:a-games': { misses: 0, hint: false, restarts: 0, secs: 60 } } },
     b: { firstOpened: '2027-05-20T13:00:00.000Z', lastActive: '2027-06-08T13:00:00.000Z', lastSignin: '2027-05-20T13:00:00.000Z', visits: 3, history: [], missed: {} },
-    d: { firstOpened: '2027-05-25T13:00:00.000Z', lastActive: '2027-06-01T13:00:00.000Z', lastSignin: '2027-05-25T13:00:00.000Z', visits: 1, history: [], missed: { 'p2-login:q2': 2 } },
+    d: { firstOpened: '2027-05-25T13:00:00.000Z', lastActive: '2027-06-01T13:00:00.000Z', lastSignin: '2027-05-25T13:00:00.000Z', visits: 1, history: [], missed: { 'p2-login:q2': 2 },
+      practice: { 'p2-games:a-games': { misses: 2, hint: true, restarts: 0, secs: 90 }, 'p2-login:a-login': { misses: 0, hint: false, restarts: 0, secs: 30 } } },
   },
   fbModule: [{ moduleId: 'p2-gps', clear: 'No', comment: '=HYPERLINK("x")' }, { moduleId: 'p2-gps', clear: 'Yes', comment: '' }, { moduleId: 'p2-login', clear: 'Yes', comment: 'Easy' }],
   fbSurvey: [{ q1: 4, q2: 5, q3: 'Videos', q4: 'p2-gps,p2-games', q5: '30–60', q6: 'Radio codes', q7: '', followUp: 'Yes', name: 'Bo Brown' },
@@ -111,6 +130,10 @@ assert.strictEqual(F.modules[0].id, 'p2-gps', 'most "Not really" + mentions firs
 assert.strictEqual(F.modules[0].no + F.modules[0].mentions, 2);
 assert.deepStrictEqual(F.followUps.map(x => x.name), ['Bo Brown']);
 
+const PR = JSON.parse(JSON.stringify(DashLogic.practice(DashLogic.summarize(DATA, catalog).people)));
+assert.deepStrictEqual(PR.map(r => r.moduleId + ':' + r.drillId), ['p2-games:a-games', 'p2-login:a-login'], 'hardest task first');
+assert.deepStrictEqual(PR[0], { moduleId: 'p2-games', drillId: 'a-games', n: 2, firstTry: 50, avgMisses: 1, hint: 50, restarts: 0, medianSecs: 75 });
+
 const csv = DashLogic.csv([['a', '=SUM(1)', 'x,y', 'say "hi"'], ['+1', '-2', '@me', 'ok']]);
 assert.strictEqual(csv, `a,'=SUM(1),"x,y","say ""hi"""\r\n'+1,'-2,'@me,ok`, 'formula cells are neutralized');
 console.log('dashboard logic: ok');
@@ -120,6 +143,7 @@ console.log('dashboard logic: ok');
   const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
   const html = read('apps-script/DashboardPage.html')
     .replace(/<\?= siteBase \?>/g, '/site/')
+    .replace(/<\?= new Date\(\)\.getTime\(\) \?>/g, '1')
     .replace("<?!= include_('DashLogic') ?>", read('apps-script/DashLogic.html'));
   assert.ok(!/<\?/.test(html), 'every template tag was filled');
   const stub = `<script>window.google = { script: { run: (function mk(ok, fail) { return {
@@ -157,9 +181,15 @@ console.log('dashboard logic: ok');
   await drawer.waitFor();
   assert.match(await drawer.innerText(), /missed 2 times/);
   assert.match(await drawer.innerText(), /tested out/);
+  assert.match(await drawer.innerText(), /Play today’s Bus Games — 2 wrong tries, opened the hint/, 'person panel lists practice that took extra tries');
   if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'dash-person.png') });
   await p.keyboard.press('Escape');
   assert.strictEqual(await p.locator('#drawer').count(), 0);
+
+  await p.click('#tabPractice');
+  await p.waitForSelector('text=Practice tasks, hardest first');
+  assert.deepStrictEqual(await p.locator('main tbody tr td:nth-child(2)').allInnerTexts(), ['Play today’s Bus Games', 'Sign in to your bus']);
+  assert.match(await p.locator('main tbody tr').first().innerText(), /50%/);
 
   await p.click('#tabFeedback');
   await p.waitForSelector('text=Modules that need work');

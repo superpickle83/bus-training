@@ -52,7 +52,7 @@ function dashActivity_(events, activeIds) {
   events.forEach(function (r) {
     var id = String(r[0]), type = String(r[1]), at = iso_(r[3]);
     if (!activeIds[id] || !at) return;
-    var a = out[id] || (out[id] = { firstOpened: '', lastActive: '', lastSignin: '', visits: 0, history: [], missed: {} });
+    var a = out[id] || (out[id] = { firstOpened: '', lastActive: '', lastSignin: '', visits: 0, history: [], missed: {}, practice: {} });
     if (!a.lastActive || at > a.lastActive) a.lastActive = at;
     if (type === 'signin' && (!a.lastSignin || at > a.lastSignin)) a.lastSignin = at;
     if (type === 'open') { a.visits++; if (!a.firstOpened || at < a.firstOpened) a.firstOpened = at; }
@@ -60,7 +60,12 @@ function dashActivity_(events, activeIds) {
       var d = String(r[4]).split(':'); // qid:choice:correct
       if (d[2] === '0') { var k = String(r[2]) + ':' + d[0]; a.missed[k] = (a.missed[k] || 0) + 1; }
     }
-    if (type !== 'answer') a.history.push({ at: at, type: type, moduleId: String(r[2] || ''), detail: String(r[4] || '') });
+    if (type === 'practice') {
+      var pd = String(r[4]).split(':'); // drillId:misses:hint:restarts:secs — a repeat run keeps the first try
+      var pk = String(r[2]) + ':' + pd[0];
+      if (!a.practice[pk]) a.practice[pk] = { misses: Number(pd[1]) || 0, hint: pd[2] === '1', restarts: Number(pd[3]) || 0, secs: Number(pd[4]) || 0 };
+    }
+    if (type !== 'answer' && type !== 'practice') a.history.push({ at: at, type: type, moduleId: String(r[2] || ''), detail: String(r[4] || '') });
   });
   Object.keys(out).forEach(function (id) {
     out[id].history.sort(function (x, y) { return x.at < y.at ? 1 : -1; });

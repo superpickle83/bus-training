@@ -24,7 +24,7 @@ var DashLogic = (function () {
     });
     var doneN = modules.filter(function (m) { return !m.bonus && m.done; }).length;
     var scores = rows.filter(function (r) { return r.step === 'check' && r.score != null; }).map(function (r) { return r.score; });
-    var a = act || { firstOpened: '', lastActive: '', lastSignin: '', visits: 0, history: [], missed: {} };
+    var a = act || { firstOpened: '', lastActive: '', lastSignin: '', visits: 0, history: [], missed: {}, practice: {} };
     var status = doneN === req.length ? 'finished' : rows.length ? 'progress' : 'notstarted';
     var idleDays = a.lastActive ? Math.floor((nowMs - Date.parse(a.lastActive)) / DAY) : null;
     return {
@@ -35,7 +35,7 @@ var DashLogic = (function () {
       testedOutN: modules.filter(function (m) { return m.testedOut; }).length,
       openedWhatsNew: !!p['whatsnew:read'],
       lastActive: a.lastActive, lastSignin: a.lastSignin, firstOpened: a.firstOpened, visits: a.visits,
-      history: a.history, missed: a.missed, modules: modules, surveySubmitted: !!s.surveySubmitted,
+      history: a.history, missed: a.missed, practice: a.practice || {}, modules: modules, surveySubmitted: !!s.surveySubmitted,
     };
   }
 
@@ -126,6 +126,27 @@ var DashLogic = (function () {
     };
   }
 
+  // Practice tab: one row per task, hardest first (lowest share done on the first try).
+  // firstTry = no wrong tries and no restart. Times are medians so one left-open tab doesn't skew them.
+  function practice(people) {
+    var by = {};
+    people.forEach(function (p) {
+      Object.keys(p.practice || {}).forEach(function (k) { (by[k] = by[k] || []).push(p.practice[k]); });
+    });
+    var median = function (a) { var v = a.slice().sort(function (x, y) { return x - y; }); var m = Math.floor(v.length / 2);
+      return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2); };
+    return Object.keys(by).map(function (k) {
+      var r = by[k], n = r.length, i = k.indexOf(':');
+      var first = r.filter(function (x) { return !x.misses && !x.restarts; }).length;
+      return { moduleId: k.slice(0, i), drillId: k.slice(i + 1), n: n,
+        firstTry: Math.round(100 * first / n),
+        avgMisses: Math.round(10 * r.reduce(function (a, x) { return a + x.misses; }, 0) / n) / 10,
+        hint: Math.round(100 * r.filter(function (x) { return x.hint; }).length / n),
+        restarts: r.reduce(function (a, x) { return a + x.restarts; }, 0),
+        medianSecs: median(r.map(function (x) { return x.secs; })) };
+    }).sort(function (a, b) { return a.firstTry - b.firstTry || b.avgMisses - a.avgMisses || (a.moduleId + a.drillId).localeCompare(b.moduleId + b.drillId); });
+  }
+
   function csvCell(v) {
     var t = String(v == null ? '' : v);
     if (/^[=+\-@]/.test(t)) t = "'" + t; // never let a cell run as a formula when the CSV is opened
@@ -133,6 +154,6 @@ var DashLogic = (function () {
   }
   function csv(rows) { return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'); }
 
-  return { summarize: summarize, view: view, reminders: reminders, feedback: feedback, csv: csv, FILTERS: FILTERS, SORTS: SORTS };
+  return { summarize: summarize, view: view, reminders: reminders, feedback: feedback, practice: practice, csv: csv, FILTERS: FILTERS, SORTS: SORTS };
 })();
 </script>

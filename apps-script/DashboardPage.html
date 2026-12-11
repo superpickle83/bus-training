@@ -62,9 +62,9 @@
   .note { font-size:12px; color:var(--ink2); } .err { padding:24px; color:#9B1C1C; }
   @media (max-width: 900px) { .tiles, .fbgrid { grid-template-columns: repeat(2, minmax(0,1fr)); } .layout, .two { grid-template-columns: 1fr; } .hide-sm { display:none; } }
 </style>
-<script src="<?= siteBase ?>modules.js"></script>
-<script src="<?= siteBase ?>content.js"></script>
-<script src="<?= siteBase ?>content2.js"></script>
+<script src="<?= siteBase ?>modules.js?t=<?= new Date().getTime() ?>"></script>
+<script src="<?= siteBase ?>content.js?t=<?= new Date().getTime() ?>"></script>
+<script src="<?= siteBase ?>content2.js?t=<?= new Date().getTime() ?>"></script>
 <?!= include_('DashLogic') ?>
 </head>
 <body>
@@ -75,6 +75,7 @@
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabPeople" aria-selected="true">People</button>
+  <button role="tab" id="tabPractice" aria-selected="false">Practice</button>
   <button role="tab" id="tabFeedback" aria-selected="false">Feedback</button>
 </nav>
 <main id="main"><div class="empty">Loading…</div></main>
@@ -108,6 +109,11 @@
   function stamp(iso) { return new Date(iso).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   var STATUS = { finished: 'Finished', progress: 'In progress', notstarted: 'Not started' };
   function titleOf(id) { if (id === 'whatsnew') return "What's new"; var m = catalog.modules.filter(function (x) { return x.id === id; })[0]; return m ? m.title : id; }
+  function drillTitle(moduleId, drillId) {
+    var c = (window.TRAIN_CONTENT || {})[moduleId], d = c && (c.practice || []).filter(function (x) { return x.id === drillId; })[0];
+    return d ? d.title : drillId;
+  }
+  function secs(n) { return n < 60 ? n + ' s' : Math.floor(n / 60) + ' min ' + (n % 60 ? (n % 60) + ' s' : ''); }
   function questionText(moduleId, qid) {
     var c = (window.TRAIN_CONTENT || {})[moduleId], q = c && (c.checks || []).filter(function (x) { return x.id === qid; })[0];
     return q ? q.text : qid;
@@ -221,6 +227,13 @@
         var mq = k.split(':');
         return h('div', { class: 'miss' }, h('div', { class: 'muted' }, titleOf(mq[0]) + (p.missed[k] > 1 ? ' · missed ' + p.missed[k] + ' times' : '')), questionText(mq[0], mq[1]));
       }) : h('div', { class: 'note' }, 'None missed.'));
+    var pkeys = Object.keys(p.practice || {}).filter(function (k) { var x = p.practice[k]; return x.misses || x.hint || x.restarts; });
+    var prac = h('section', {}, h('h4', {}, 'Practice that took extra tries'),
+      pkeys.length ? pkeys.sort().map(function (k) {
+        var x = p.practice[k], i = k.indexOf(':');
+        var bits = [x.misses ? x.misses + ' wrong ' + (x.misses === 1 ? 'try' : 'tries') : '', x.hint ? 'opened the hint' : '', x.restarts ? 'started over ' + x.restarts + '×' : ''].filter(String);
+        return h('div', { class: 'miss' }, h('div', { class: 'muted' }, titleOf(k.slice(0, i))), h('div', {}, drillTitle(k.slice(0, i), k.slice(i + 1)) + ' — ' + bits.join(', ')));
+      }) : h('div', { class: 'note' }, Object.keys(p.practice || {}).length ? 'Every practice done on the first try.' : 'No practice done yet.'));
     var WHAT = { signin: 'Signed in', open: 'Opened the training', whatsnew: "Read What's new" };
     var hist = h('section', {}, h('h4', {}, 'Visit history'),
       p.history.length ? h('div', { class: 'hist' }, p.history.map(function (e) {
@@ -235,11 +248,30 @@
         h('span', {}, h('b', {}, 'Last active: '), p.lastActive ? stamp(p.lastActive) : '—'),
         h('span', {}, h('b', {}, 'Visits: '), p.visits),
         h('span', {}, h('b', {}, 'Check score: '), p.score == null ? '—' : p.score + '%'))),
-      mods, missed, hist);
+      mods, missed, prac, hist);
     d.id = 'drawer'; document.body.append(d); d.querySelector('.x').focus();
   }
   function close() { var d = document.getElementById('drawer'); if (d) d.remove(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+  // ── Practice ───────────────────────────────────────────
+  function practiceTab() {
+    var rows = DashLogic.practice(sum.people), root = h('div', { class: 'card' });
+    root.append(h('h3', {}, 'Practice tasks, hardest first'),
+      h('div', { class: 'note' }, 'First try = no wrong tries and no restart. Low first-try tasks are good topics for the in-person sessions; a task where most people open the hint may need clearer wording.'));
+    if (!rows.length) { root.append(h('div', { class: 'empty' }, 'No practice finished yet.')); return root; }
+    root.append(h('table', {}, h('thead', {}, h('tr', {}, ['Module', 'Task', 'Done', 'First try', 'Avg wrong tries', 'Opened hint', 'Restarts', 'Typical time'].map(function (t, i) {
+      return h('th', { class: i >= 2 ? 'num' : '' }, t); }))),
+      h('tbody', {}, rows.map(function (r) {
+        return h('tr', {}, h('td', {}, titleOf(r.moduleId)), h('td', {}, h('b', {}, drillTitle(r.moduleId, r.drillId))),
+          h('td', { class: 'num' }, r.n), h('td', { class: 'num' + (r.firstTry < 60 ? ' idle' : '') }, r.firstTry + '%'),
+          h('td', { class: 'num' }, r.avgMisses), h('td', { class: 'num' }, r.hint + '%'), h('td', { class: 'num' }, r.restarts),
+          h('td', { class: 'num' }, secs(r.medianSecs)));
+      }))),
+      h('div', { class: 'exports' }, h('button', { onclick: function () { download('training-practice.csv', [['Module', 'Task', 'Done', 'First try %', 'Avg wrong tries', 'Opened hint %', 'Restarts', 'Typical seconds']]
+        .concat(rows.map(function (r) { return [titleOf(r.moduleId), drillTitle(r.moduleId, r.drillId), r.n, r.firstTry, r.avgMisses, r.hint, r.restarts, r.medianSecs]; }))); } }, 'Export practice (CSV)')));
+    return root;
+  }
 
   // ── Feedback ───────────────────────────────────────────
   function hbars(obj, order) {
@@ -296,10 +328,11 @@
     main.textContent = '';
     document.getElementById('tabPeople').setAttribute('aria-selected', ui.tab === 'people');
     document.getElementById('tabFeedback').setAttribute('aria-selected', ui.tab === 'feedback');
+    document.getElementById('tabPractice').setAttribute('aria-selected', ui.tab === 'practice');
     var due = new Date(data.dueDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     var dueEl = document.getElementById('due'); dueEl.textContent = '';
     dueEl.append(h('b', {}, sum.daysLeft + (sum.daysLeft === 1 ? ' day' : ' days') + ' left'), h('span', {}, 'Due ' + due + ' · updated ' + stamp(data.now)));
-    main.append(ui.tab === 'people' ? people() : feedback());
+    main.append(ui.tab === 'people' ? people() : ui.tab === 'practice' ? practiceTab() : feedback());
   }
   function load() {
     document.getElementById('refresh').disabled = true;
@@ -317,6 +350,7 @@
   }
   document.getElementById('tabPeople').onclick = function () { ui.tab = 'people'; close(); render(); };
   document.getElementById('tabFeedback').onclick = function () { ui.tab = 'feedback'; close(); render(); };
+  document.getElementById('tabPractice').onclick = function () { ui.tab = 'practice'; close(); render(); };
   document.getElementById('refresh').onclick = load;
 
   if (!window.TRAIN_MODULES || !window.TRAIN_WHATSNEW) {

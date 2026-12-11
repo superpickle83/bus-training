@@ -54,3 +54,17 @@ Progress shows on the phone immediately; saves go into an outbox in the phone's 
 background. A small pill says "Saving…" / "✓ Progress saved", or "Not saved yet" when there's no signal (it keeps retrying).
 Leaving the page with something unsent triggers the browser's own "Leave site?" warning, and anything unsent is sent the next
 time the training opens on that phone (iPhones often close tabs without asking, so that resend is the real safety net).
+
+## Practice stats, fresh versions (Dec 11, 2026)
+- **Practice stats:** every finished practice task saves wrong tries, hint opened, restarts and time (`practice` action in `Api.gs`,
+  one `T_Events` row each). The dashboard's **Practice** tab lists tasks hardest first; each person's panel lists practice that took
+  extra tries. Paste the new `Api.gs`, `Dashboard.gs`, `DashLogic.html` and `DashboardPage.html` into Apps Script, then edit BOTH
+  deployments → New version. Until then the site still works; practice stats are simply dropped (the API answers `unknown_action`).
+- **Fresh versions on phones:** GitHub Pages lets phones keep files ~10 minutes. `index.html` checks `version.json` on every open and
+  refreshes once if a newer version is live. Run `bash scripts/install-hooks.sh` once: the pre-commit hook then runs
+  `scripts/bump-version.js` on every commit that changes the site, so you never bump by hand.
+- **Practice app:** `practice/app/` loads unedited copies of the Bus Comms counselor app (`bus/`) and Share My Location (`gps/`); see
+  each `SOURCE.md`. When either real app changes (freeze: April 1), copy the new files in and update the hashes there.
+- **Preview straight to practice:** `?preview=0&path=new&jump=do#/m/p2-games`.
+- **Tests:** `node test/<name>.test.js` with `PLAYWRIGHT_PATH` set — content, practice-app, player (picks a browser that plays MP4),
+  logic, home.layout, outbox, dashboard, version.

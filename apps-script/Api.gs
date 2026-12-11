@@ -31,6 +31,7 @@ function handle_(req) {
     case 'home':     return home_(req);
     case 'step':     return step_(req);
     case 'answer':   return answer_(req);
+    case 'practice': return practice_(req);
     case 'rate':     return rate_(req);
     case 'survey':   return survey_(req);
     case 'checkin':  return checkin_(req);
@@ -236,6 +237,20 @@ function answer_(req) {
   var moduleId = String(req.moduleId || ''), qid = String(req.qid || ''), choice = String(req.choice || '');
   if (!/^[a-z0-9-]{2,30}$/.test(moduleId) || !/^q[0-9]{1,2}$/.test(qid) || !/^[A-D]$/.test(choice)) return { ok: false, error: 'bad_request' };
   logEvent_(s.staffId, 'answer', moduleId, qid + ':' + choice + ':' + (req.correct === true ? '1' : '0'));
+  return { ok: true };
+}
+
+// One row per finished practice task: wrong tries, hint opened, restarts, seconds (T_Events detail
+// "drillId:misses:hint:restarts:secs"). Read by dashActivity_ for the dashboard's Practice tab.
+function practice_(req) {
+  var s = verifySession_(req.session);
+  if (!s) return { ok: false, error: 'session' };
+  var moduleId = String(req.moduleId || ''), drillId = String(req.drillId || '');
+  var n = function (v, max) { var x = Number(v); return x >= 0 && x <= max && Math.round(x) === x ? x : null; };
+  var misses = n(req.misses, 99), restarts = n(req.restarts, 20), secs = n(req.secs, 3600);
+  if (!/^[a-z0-9-]{2,30}$/.test(moduleId) || !/^[a-z0-9-]{1,24}$/.test(drillId) || misses === null || restarts === null || secs === null)
+    return { ok: false, error: 'bad_request' };
+  logEvent_(s.staffId, 'practice', moduleId, [drillId, misses, req.hint === true ? 1 : 0, restarts, secs].join(':'));
   return { ok: true };
 }
 
