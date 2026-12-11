@@ -45,7 +45,8 @@
         ['Helping campers', ' on and off, and supporting the driver.']] },
       { title: 'The camp office team', img: 'img/cards/camp-office.svg', alt: 'Camp office open 7:00 AM to 6:30 PM', points: [
         ['Open 7:00 AM–6:30 PM', ' every camp day.'],
-        ['Dennis', ' (Transportation), Todd (Director), Lyndsey and Taylor (Summer Programming), Pam (Administrator).'],
+        ['Transportation:', ' Dennis (Head of Transportation) and Judy (Summer Transportation Coordinator).'],
+        ['Todd', ' (Director), Lyndsey and Taylor (Summer Programming), Pam (Administrator).'],
         ['Downtown office:', ' Traci, Dara and Carina.']] },
       { title: 'Your daily schedule', img: 'img/cards/daily-schedule.svg', alt: 'Timeline of a camp day', points: [
         ['7:30–8:45', ' morning pickups (times depend on your route)'],
