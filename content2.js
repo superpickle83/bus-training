@@ -136,7 +136,8 @@
         note: 'Corrected for 2027: the afternoon codes are Present and Check Out.' },
       { title: 'Verify Adult', img: 'img/cards/verify-adult.svg', alt: 'Pick the adult who is there, then Submit', points: [
         ['After Present (morning) or Check Out (afternoon),', ' pick the adult who’s there.'],
-        ['Check the box,', ' then tap Submit.']] },
+        ['Check the box,', ' then tap Submit.'],
+        ['Only release campers to an Authorized Adult.', ' Someone not on the list? Call camp right away. The camper stays with you until camp confirms.']] },
       { title: 'Exceptions', img: 'img/cards/exceptions-screen.webp', shot: true, alt: 'CampInTouch Exceptions list (made-up names)', points: [
         ['Any change to a camper’s usual day.', ' Check it every morning and afternoon for your bus.']],
         key: [
@@ -251,7 +252,7 @@
       { title: 'No one there?', img: 'img/cards/no-one-home.svg', alt: 'Check if you are early, then call camp', points: [
         ['Check the time.', ' Are you early for the window?'],
         ['Still no one?', ' Call camp before the next stop.'],
-        ['Adult not on the list, or no ID?', ' Call camp right away.']] },
+        ['Adult not on the list, or no ID?', ' Call camp right away. Keep the camper with you until camp confirms.']] },
       { title: 'Central stops (Hoboken area)', img: 'img/cards/central-stops.svg', alt: 'A central stop with adults waiting', points: [
         ['Same rules:', ' authorized adult, check ID.'],
         ['Self Release', ' campers may walk home alone.'],
@@ -263,7 +264,8 @@
         ['Check ID for everyone,', ' even parents, until you’re sure.']] },
       { title: 'Never tap a parent’s number', img: 'img/cards/dont-tap-numbers.svg', alt: 'Do not tap a number in CampInTouch; text in Bus Comms', points: [
         ['It calls from your own phone', ' and shows the family your number.'],
-        ['Text families in Bus Comms', ' instead.']] },
+        ['Text families in Bus Comms', ' instead.'],
+        ['Bus Comms texts parents and guardians only,', ' not babysitters, neighbors or other relatives on the list.']] },
       { title: 'Last drop-off done?', img: 'img/cards/all-done.svg', alt: 'Tap All Done in Bus Comms after the last drop-off', points: [
         ['Off the bus and last camper dropped off?', ' Tap All Done in Bus Comms. More in Part 2.']] },
     ],
