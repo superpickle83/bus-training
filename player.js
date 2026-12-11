@@ -232,12 +232,25 @@
     const show = () => {
       const c = cards[i];
       face.textContent = '';
-      face.append(h('h3', {}, c.title), h('ul', {}, c.points.map(t => h('li', {}, t))));
+      face.append(h('h3', {}, c.title));
+      // Optional picture(s): one image, or a list of { src, alt } shown stacked. `shot` frames a real screenshot.
+      if (c.img) {
+        const imgs = (Array.isArray(c.img) ? c.img : [{ src: c.img, alt: c.alt }])
+          .map(m => h('img', { class: 'cardimg', src: m.src, alt: m.alt || '', loading: i === 0 ? 'eager' : 'lazy', decoding: 'async' }));
+        face.append(c.shot ? h('figure', { class: 'cardshot' }, imgs, h('figcaption', {}, 'Screenshot · made-up names')) : h('div', { class: 'cardimgs' }, imgs));
+      }
+      // A point is plain text, or [bold lead, rest]. Always rendered as text, never HTML.
+      const pt = p => Array.isArray(p) ? h('li', {}, h('b', {}, p[0]), p[1]) : h('li', {}, p);
+      if (c.points && c.points.length) face.append(h(c.ordered ? 'ol' : 'ul', {}, c.points.map(pt)));
+      if (c.key) face.append(h('div', { class: 'cardkey' }, c.key.map(k => h('div', {}, h('img', { src: k.icon, alt: '' }), h('span', {}, h('b', {}, k.b), k.t)))));
+      if (c.caption) face.append(h('p', { class: 'cardcap' }, c.caption));
       if (c.note) face.append(h('div', { class: 'newbox' }, h('span', { class: 'tag' }, 'Note for 2027'), ' ', c.note));
       count.textContent = `Card ${i + 1} of ${cards.length}`;
       [...dots.children].forEach((d, k) => d.className = k === i ? 'on' : k < i ? 'seen' : '');
       prev.disabled = i === 0; next.disabled = i === cards.length - 1;
       if (i === cards.length - 1 && !reachedEnd) { reachedEnd = true; onLastReached(); }
+      const nx = cards[i + 1];
+      if (nx && nx.img) (Array.isArray(nx.img) ? nx.img : [{ src: nx.img }]).forEach(m => { new Image().src = m.src; });
     };
     prev.addEventListener('click', () => { if (i > 0) { i--; show(); } });
     next.addEventListener('click', () => { if (i < cards.length - 1) { i++; show(); } });
@@ -292,7 +305,7 @@
       const d = drills[di];
       host.append(h('div', { class: 'note' }, `Practice ${di + 1} of ${drills.length}`), h('h3', { style: 'margin:4px 0 8px' }, d.title));
       const box = h('div', {}); host.append(box);
-      ({ match: matchDrill, order: orderDrill, scenario: scenarioDrill })[d.type](box, env, d, nextDrill, di + 1 < drills.length);
+      ({ match: matchDrill, order: orderDrill, scenario: scenarioDrill, tap: tapDrill })[d.type](box, env, d, nextDrill, di + 1 < drills.length);
     };
     run();
   }
@@ -348,10 +361,42 @@
     box.append(pool, fb);
   }
 
+  // A practice screenshot (names and addresses made up) shown at phone size.
+  const shot = (h, d) => h('figure', { class: 'shot' }, h('img', { src: d.img, alt: d.alt || '' }),
+    h('figcaption', {}, 'Practice screen · made-up names'));
+
+  // Tap-the-screen: the right spot is an invisible button over the screenshot (so it also works by keyboard and
+  // screen reader); a tap anywhere else marks the miss and lights up the right spot with the reason.
+  function tapDrill(box, env, d, onNext, more) {
+    const { h } = env;
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' });
+    const [x, y, w, ht] = d.target;
+    const tgt = h('button', { class: 'tgt', 'aria-label': d.label || 'Tap here', style: `left:${x}%;top:${y}%;width:${w}%;height:${ht}%` });
+    const fig = shot(h, d), frame = h('div', { class: 'tapframe' }, fig.firstChild, tgt);
+    fig.prepend(frame);
+    let done = false;
+    tgt.addEventListener('click', e => {
+      e.stopPropagation(); if (done) return; done = true;
+      frame.querySelectorAll('.dot').forEach(n => n.remove());
+      tgt.classList.remove('show'); tgt.classList.add('ok'); fb.textContent = '';
+      fb.append(h('div', { class: 'good' }, '✓ ' + d.why), doneBtn(h, more, onNext));
+    });
+    frame.addEventListener('click', e => {
+      if (done) return;
+      const r = frame.getBoundingClientRect();
+      frame.querySelectorAll('.dot').forEach(n => n.remove());
+      frame.append(h('span', { class: 'dot', style: `left:${100 * (e.clientX - r.left) / r.width}%;top:${100 * (e.clientY - r.top) / r.height}%` }));
+      tgt.classList.add('show'); fb.textContent = '';
+      fb.append(h('div', { class: 'bad' }, (d.miss || 'Not there.') + ' Tap the highlighted spot.'));
+    });
+    box.append(h('p', { style: 'margin:0 0 6px' }, d.prompt), fig, fb);
+  }
+
   function scenarioDrill(box, env, d, onNext, more) {
     const { h } = env;
     const fb = h('div', { role: 'status', 'aria-live': 'polite' });
     box.append(h('p', { style: 'margin:0 0 6px' }, d.text));
+    if (d.img) box.append(shot(h, d));
     const opts = d.options.map(op => {
       const b = h('button', { class: 'opt' }, h('b', {}, op.k + '  '), op.t);
       b.addEventListener('click', () => {

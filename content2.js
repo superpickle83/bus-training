@@ -11,46 +11,47 @@
   // ── Part 1 · Being a Bus Counselor ────────────────────
   C['p1-welcome'] = {
     cards: [
-      { title: 'Welcome aboard', points: [
-        'Thank you for being one of Deerkill’s bus counselors!',
-        'Every day, more than 500 campers ride almost 50 buses from NYC, the Hoboken area, Montclair, and Bergen, Orange, Rockland and Westchester counties.',
-        'A camper’s day starts when they get on the bus. You’re the first and last counselor they see each day, and sometimes the only counselor parents meet in person.'] },
-      { title: 'Safety rules', points: [
-        'Everyone stays seated while the bus is moving.',
-        'Everyone wears a seatbelt.',
-        'Flippers & Dolphins campers (ages 3 and 4) must sit in a safety harness. They’ll need your help.',
-        'Keep the volume low enough that the driver isn’t distracted.',
-        'If a camper keeps being disrespectful or unsafe, fill out an Incident Report so camp can solve it quickly.'] },
-      { title: 'Talking with parents', points: [
-        'Get off the bus at every pickup and drop-off.',
-        'Smiles go a long way.',
-        'Keep conversations short so the bus stays on schedule.',
-        'Encourage parents to call camp with questions or concerns.'],
-        note: 'Every bus uses the Bus Comms app on your own phone to text families. There are no separate camp cell phones, and families never see your number.' },
-      { title: 'Reaching camp', points: [
-        'Call the camp office: 845-354-1466.',
-        'Text camp (counselors only): 845-418-3337. This line is text only, so don’t call it.',
-        'In Bus Comms, the Camp button on the bottom bar does both.',
-        'Checking on a camper, running late, or just have a question? The Transportation Team is there to help.'] },
-      { title: 'Going to be absent?', points: [
-        'Every absence: fill out the staff absence form. No exceptions.',
-        'Less than 24 hours away? The form is still required, AND you must also call or text camp. Emailing directors@deerkilldaycamp.com also counts as reaching camp.',
-        'Calling or texting never replaces the form.'],
+      { title: 'Welcome aboard', img: 'img/cards/lower-lot.webp', alt: 'Deerkill buses lined up in the lower parking lot', points: [
+        ['500+ campers', ' ride almost 50 buses every day.'],
+        ['You’re the first and last', ' counselor they see each day.'],
+        ['Sometimes you’re the only counselor', ' parents meet.']] },
+      { title: 'Safety rules', img: 'img/cards/safety-rules.svg', alt: 'A camper in a seatbelt and a young camper in a harness', points: [
+        ['Seated', ' while the bus moves, and seatbelts on.'],
+        ['Ages 3–4', ' (Flippers & Dolphins) ride in a harness. Help them buckle in.'],
+        ['Keep it quiet', ' enough for the driver.'],
+        ['Keeps being unsafe?', ' Fill out an Incident Report.']] },
+      { title: 'Talking with parents', img: 'img/cards/talking-with-parents.svg', alt: 'Counselor waving to a parent and camper at the curb', points: [
+        ['Get off the bus', ' at every stop.'],
+        ['Smile,', ' and keep it short so the bus stays on time.'],
+        ['Questions?', ' Send parents to camp.']],
+        note: 'You text families from Bus Comms on your own phone. There are no camp cell phones, and families never see your number.' },
+      { title: 'Reaching camp', img: 'img/cards/reaching-camp.svg', alt: 'Phone with Call and Text buttons', points: [
+        ['Call the office:', ' 845-354-1466'],
+        ['Text camp:', ' 845-418-3337 (text only, don’t call)'],
+        ['In Bus Comms,', ' the Camp button does both.']] },
+      { title: 'Going to be absent?', img: 'img/cards/going-to-be-absent.svg', alt: 'Step 1 the absence form; step 2 under 24 hours also call or text', points: [
+        ['Every absence:', ' fill out the staff absence form.'],
+        ['Under 24 hours away?', ' Also call or text camp (or email directors@deerkilldaycamp.com).'],
+        ['A call or text never replaces the form.', '']],
         note: 'This replaces “If you will be absent, email directors@” in the slides.' },
-      { title: 'Your bus team', points: [
-        'Bus Captain: the main counselor for the route. Takes attendance, greets parents, helps campers on and off, talks with camp, manages behavior, runs Bus Games and activities, and supports the driver.',
-        'Bus Buddy: supports the Captain and is ready to step in as Captain.',
-        'Driver: a professional, licensed driver who drives the route and works with you.'],
+      { title: 'Your bus team', img: 'img/cards/bus-team.svg', alt: 'Bus Captain, Bus Buddy and Driver', points: [
+        ['Bus Captain:', ' the main counselor for the route.'],
+        ['Bus Buddy:', ' helps the Captain, ready to step in.'],
+        ['Driver:', ' a licensed pro who drives the route with you.']],
         note: 'Some buses also have a Co-Captain, an Assistant Captain, or a Sub for the day.' },
-      { title: 'The camp office team', points: [
-        'Open 7:00 AM to 6:30 PM every camp day.',
-        'Dennis (Head of Transportation), Todd (Director), Lyndsey (Head of Summer Programming), Taylor (Assistant Head of Summer Programming), Pam (Camp Administrator), and Traci, Dara and Carina in the downtown camp office.'] },
-      { title: 'Your daily schedule', points: [
-        '7:30–8:45 · Morning pickups (exact times depend on your route)',
-        '8:50–9:30 · Buses arrive in the lower parking lot',
-        '3:45–4:00 · Afternoon attendance and loading',
-        '4:00–4:10 · Buses leave Deerkill',
-        '4:30 to last drop-off · Afternoon drop-offs'] },
+      { title: 'What the Captain does', img: 'img/cards/captain-jobs.svg', alt: 'Attendance, greeting parents, talking with camp, behavior, Bus Games, helping the driver', points: [
+        ['Attendance,', ' greeting parents and talking with camp.'],
+        ['Behavior,', ' Bus Games and activities.'],
+        ['Helping campers', ' on and off, and supporting the driver.']] },
+      { title: 'The camp office team', img: 'img/cards/camp-office.svg', alt: 'Camp office open 7:00 AM to 6:30 PM', points: [
+        ['Open 7:00 AM–6:30 PM', ' every camp day.'],
+        ['Dennis', ' (Transportation), Todd (Director), Lyndsey and Taylor (Summer Programming), Pam (Administrator).'],
+        ['Downtown office:', ' Traci, Dara and Carina.']] },
+      { title: 'Your daily schedule', img: 'img/cards/daily-schedule.svg', alt: 'Timeline of a camp day', points: [
+        ['7:30–8:45', ' morning pickups (times depend on your route)'],
+        ['8:50–9:30', ' arrive in the lower lot'],
+        ['3:45–4:10', ' attendance, load and leave'],
+        ['4:30 on', ' afternoon drop-offs']] },
     ],
     checks: [
       q('q1', 'It’s 6 AM and you wake up sick. What do you do?', [
@@ -74,31 +75,30 @@
 
   C['p1-travel'] = {
     cards: [
-      { title: 'Shortest, safest ride', points: [
-        'Every route is planned to give campers and staff the shortest, safest ride.',
-        'Traffic, construction, or a problem that keeps happening on your route? Tell Dennis so the route can be adjusted.'] },
-      { title: 'Your route', points: [
-        'Before camp you’ll get your morning and afternoon stop lists and turn-by-turn directions.',
-        'The order can be different in the morning and the afternoon.',
-        'Never change the order of your route without talking to Dennis or calling the camp office.'] },
-      { title: 'Sessions and who rides', points: [
-        'Routes are planned for the 1st Session (first four weeks) or the 2nd Session (last four weeks).',
-        'Some campers ride all four weeks; others only one or two.',
-        'Your route sheet shows everyone scheduled for the session. Paperless attendance shows who should be on the bus each day.'] },
-      { title: 'Reading your stop list', points: [
-        'Staff riders are listed with “Staff” before their name.',
-        'Pickup and drop-off times are estimates. Families get a 15-minute window.',
-        'A camper’s enrolled weeks are listed, and they can change.'] },
-      { title: 'Behavior on the bus', points: [
-        'Expect good behavior from every camper.',
-        'Set your rules and expectations right away.',
-        'Deal with issues when they happen, before they grow.',
-        'Fill out an Incident Report when a camper keeps being disrespectful or won’t follow instructions.'] },
-      { title: 'Keeping the ride fun', points: [
-        'Many rides are around 45 minutes.',
-        'Camp provides a daily activity: Mad Libs, Bingo, puzzles, or origami.',
-        'Every bus gets a Bluetooth speaker for age-appropriate music, and there’s a Deerkill Spotify playlist for the rides.'],
-        note: 'Every bus also plays Bus Games in the Bus Comms app: a morning game Tuesday–Friday and an afternoon puzzle Tuesday–Thursday.' },
+      { title: 'Shortest, safest ride', img: 'img/cards/shortest-safest-ride.svg', alt: 'A planned route with stops leading to camp', points: [
+        ['Every route is planned', ' to be short and safe.'],
+        ['Same problem keeps happening?', ' Traffic, construction? Tell Dennis so the route can change.']] },
+      { title: 'Your route', img: 'img/cards/your-route.svg', alt: 'Morning and afternoon stop lists in different orders', points: [
+        ['Before camp', ' you get your stop lists and directions.'],
+        ['Morning and afternoon', ' orders can be different.'],
+        ['Never change the order', ' without Dennis or the camp office.']] },
+      { title: 'Sessions and who rides', img: 'img/cards/sessions.svg', alt: 'Eight weeks split into two sessions', points: [
+        ['1st Session:', ' the first four weeks. 2nd Session: the last four.'],
+        ['Some campers', ' ride all four weeks, others one or two.'],
+        ['Paperless attendance', ' shows who should ride today.']] },
+      { title: 'Reading your stop list', img: 'img/cards/reading-your-stop-list.svg', alt: 'A stop list with a pickup window, a Staff tag and weeks', points: [
+        ['“Staff”', ' marks staff riders.'],
+        ['Times are estimates.', ' Families get a 15-minute window.'],
+        ['Enrolled weeks', ' are listed, and they can change.']] },
+      { title: 'Behavior on the bus', img: 'img/cards/behavior-on-the-bus.svg', alt: 'Counselor setting rules, with an incident report', points: [
+        ['Expect good behavior', ' and set your rules on day one.'],
+        ['Handle problems early,', ' before they grow.'],
+        ['Keeps happening?', ' Fill out an Incident Report.']] },
+      { title: 'Keeping the ride fun', img: 'img/cards/keeping-the-ride-fun.svg', alt: 'Speaker, bingo card and puzzle piece', points: [
+        ['Rides are often', ' around 45 minutes.'],
+        ['Daily activity:', ' Mad Libs, Bingo, puzzles or origami.'],
+        ['Bluetooth speaker', ' + the Deerkill Spotify playlist.']],
+        note: 'Every bus also plays Bus Games in Bus Comms: a morning game Tuesday–Friday and an afternoon puzzle Tuesday–Thursday.' },
     ],
     checks: [
       q('q1', 'There’s construction on your route every morning. Can you switch the order of two stops?', [
@@ -121,26 +121,29 @@
 
   C['p1-attendance'] = {
     cards: [
-      { title: 'Attendance, twice a day', points: [
-        'Take attendance every morning and every afternoon, on your phone.',
-        'Morning: as campers board the bus. Finish before you arrive at camp.',
-        'Afternoon: before loading the bus, as campers arrive with their bags.'] },
-      { title: 'Getting into attendance', points: [
-        'Attendance is in CampInTouch. Sign in with the account you used for your application and camp forms.',
-        'Add CampInTouch to your phone’s home screen so it’s one tap away.'],
+      { title: 'Attendance, twice a day', img: 'img/cards/attendance-twice-a-day.svg', alt: 'Attendance on your phone morning and afternoon', points: [
+        ['Morning:', ' as campers board. Finish before you get to camp.'],
+        ['Afternoon:', ' before loading, as campers arrive with their bags.']] },
+      { title: 'Getting into attendance', img: 'img/cards/getting-into-attendance.svg', alt: 'The Attendance button in Bus Comms opens the attendance list', points: [
+        ['It’s in CampInTouch.', ' Sign in with your application account.'],
+        ['Add it to your home screen', ' so it’s one tap away.']],
         note: 'The Attendance button on the Bus Comms bottom bar opens CampInTouch for you.' },
-      { title: 'Attendance codes', points: [
-        'Morning · Present: the camper is on the bus.',
-        'Morning · Absent: the camper isn’t on the bus, for any reason.',
-        'Afternoon · Check In: the camper is at the meeting spot, ready to load.',
-        'Afternoon · Check Out: the camper isn’t at the meeting spot before loading.'] },
-      { title: 'Exceptions', points: [
-        'An “Exception” is any change to a camper’s usual day: absent, late drop-off, early pickup, an alternate bus, or another note.',
-        'Check the Exceptions list every morning and every afternoon for campers on your bus.'] },
-      { title: 'Two apps, one picture', points: [
-        'Bus Comms highlights campers who are absent, dropped off by a parent, or picked up at camp today.',
-        'CampInTouch has the full attendance and the Exceptions list.',
-        'Use them together, every run.'],
+      { title: 'Attendance codes', img: 'img/cards/attendance-codes.svg', alt: 'Morning: Present or Absent. Afternoon: Present, then Check Out', points: [
+        ['Morning:', ' Present (on the bus) or Absent.'],
+        ['Afternoon:', ' Present (got on at camp), then Check Out (dropped off).']],
+        note: 'Corrected for 2027: the afternoon codes are Present and Check Out.' },
+      { title: 'Verify Adult', img: 'img/cards/verify-adult.svg', alt: 'Pick the adult who is there, then Submit', points: [
+        ['After Present (morning) or Check Out (afternoon),', ' pick the adult who’s there.'],
+        ['Check the box,', ' then tap Submit.']] },
+      { title: 'Exceptions', img: 'img/cards/exceptions-screen.webp', shot: true, alt: 'CampInTouch Exceptions list (made-up names)', points: [
+        ['Any change to a camper’s usual day.', ' Check it every morning and afternoon for your bus.']],
+        key: [
+          { icon: 'img/cards/icon-route.png', b: 'Different route today.', t: ' Usually drop-off or pick-up at camp. Rarely, another bus.' },
+          { icon: 'img/cards/icon-absent.png', b: 'Absent today.', t: '' }] },
+      { title: 'Two apps, one picture', img: 'img/cards/two-apps-one-picture.svg', alt: 'Bus Comms flags plus the attendance list', points: [
+        ['Bus Comms flags', ' campers who are absent, dropped off by a parent, or picked up at camp.'],
+        ['CampInTouch', ' has full attendance and Exceptions.'],
+        ['Use both,', ' every run.']],
         note: 'Bus Comms flags are new since the slides were made.' },
     ],
     checks: [
@@ -160,54 +163,107 @@
         o('C', 'Only if a parent texts.', 'Families can’t text you back. The Exceptions list is how you see changes.')],
         'A', 'Check Exceptions every morning and every afternoon for campers on your bus.'),
     ],
-    // The tap-the-screen practice needs Dennis's CampMinder frames (Stage 6); until then the player shows a placeholder.
+    // Tap-the-screen practice on Deerkill's own CampInTouch screenshots. Every name and address in them is made up.
+    practice: [
+      { type: 'tap', id: 't1', title: 'Open attendance', img: 'practice/cit/home.jpg', alt: 'CampInTouch home screen',
+        prompt: 'You’re signed in to CampInTouch. Open attendance.', target: [5.1, 82.8, 89.9, 8.1], label: 'Attendance',
+        miss: 'That’s not it.', why: 'Attendance is right on the CampInTouch home screen.' },
+      { type: 'scenario', id: 't2', title: 'Pick the checkpoint', img: 'practice/cit/checkpoint.jpg', alt: 'Attendance with the Checkpoint menu',
+        text: 'It’s 7:40 AM and your morning run is about to start. Which checkpoint do you pick?',
+        options: [o('A', 'AM-Arrival'), o('B', 'PM-Drop Off', 'That’s the afternoon run.'), o('C', 'Leave it on Select.', 'Pick a checkpoint first, or no lists appear.')],
+        correct: 'A', why: 'Mornings are AM-Arrival. Afternoons are PM-Drop Off.' },
+      { type: 'tap', id: 't3', title: 'Find your bus', img: 'practice/cit/am-lists.jpg', alt: 'AM-Arrival with Groups, Buses and Exceptions',
+        prompt: 'Open the list of buses.', target: [5.1, 77.8, 89.9, 6.7], label: 'Buses',
+        miss: 'Not that one.', why: 'Buses lists every bus. Groups is by camp group, and Exceptions is today’s changes.' },
+      { type: 'tap', id: 't4', title: 'Open your bus', img: 'practice/cit/buses.jpg', alt: 'List of bus numbers',
+        prompt: 'You ride Bus 21. Open it.', target: [5.1, 70.7, 89.9, 6.6], label: 'Bus 21',
+        miss: 'That’s a different bus.', why: 'Buses are listed by number. Yours opens your riders, stop by stop.' },
+      { type: 'tap', id: 't5', title: 'A camper gets on', img: 'practice/cit/bus-list.jpg', alt: 'Bus list grouped by stop',
+        prompt: 'Zoe Okafor just got on the bus. Open the menu next to her name.', target: [74.6, 51.0, 19.5, 7.0], label: 'Zoe Okafor’s menu',
+        miss: 'Look for the ··· on Zoe’s row.', why: 'The ··· next to each camper opens the attendance choices.' },
+      { type: 'tap', id: 't6', title: 'Mark Present', img: 'practice/cit/menu-am.jpg', alt: 'Absent, Present and Clear choices',
+        prompt: 'Mark Zoe present.', target: [62.8, 50.6, 15.7, 7.4], label: 'Present',
+        miss: 'Zoe is on the bus.', why: 'Present means she’s on the bus. Clear undoes a mistake.' },
+      { type: 'tap', id: 't7', title: 'Verify the adult', img: 'practice/cit/verify.jpg', alt: 'Verify Adult list',
+        prompt: 'Zoe’s grandmother, Ruth Adams, brought her to the stop. Choose her.', target: [5.1, 81.7, 89.9, 7.0], label: 'Ruth Adams',
+        miss: 'Find the adult who is actually there.', why: 'Choose the adult who is there, check the box, then tap Submit.' },
+      { type: 'tap', id: 't8', title: 'Staff or camper?', img: 'practice/cit/bus-list.jpg', alt: 'Bus list grouped by stop',
+        prompt: 'One rider on this list is staff, not a camper. Tap them.', target: [5.1, 31.3, 89.9, 5.3], label: 'Sam Rivera, Staff',
+        miss: 'That’s a camper.', why: 'Staff riders have a gray Staff tag next to their name.' },
+      { type: 'tap', id: 't9', title: 'First stop', img: 'practice/cit/bus-list.jpg', alt: 'Bus list grouped by stop',
+        prompt: 'When is your first pickup? Tap its time.', target: [59.4, 20.6, 35.6, 3.0], label: 'First stop time',
+        miss: 'Stops are listed in order, earliest first.', why: 'The first stop is at the top. Its time window is on the right.' },
+      { type: 'tap', id: 't10', title: 'Afternoon drop-off', img: 'practice/cit/menu-pm.jpg', alt: 'PM-Drop Off with Present, Check Out and Clear',
+        prompt: 'Afternoon: you just dropped Zoe off with her mom. Tap what you mark.', target: [58.5, 46.7, 19.9, 7.2], label: 'Check Out',
+        miss: 'She’s off the bus now.', why: 'Check Out means you dropped the camper off.' },
+      { type: 'scenario', id: 't11', title: 'Loading at camp', img: 'practice/cit/pm-lists.jpg', alt: 'PM-Drop Off checkpoint',
+        text: 'End of the day at camp. Zoe gets on your bus. What do you mark?',
+        options: [o('A', 'Present'), o('B', 'Check Out', 'Check Out is for when you drop her off.'), o('C', 'Nothing until drop-off.', 'Mark her when she gets on, too.')],
+        correct: 'A', why: 'Afternoon Present means the camper got on your bus at camp.' },
+      { type: 'tap', id: 't13', title: 'Check Exceptions', img: 'practice/cit/exceptions.jpg', alt: 'Exceptions list with four campers',
+        prompt: 'You ride Bus 21. Which camper on Exceptions rides your bus? Tap them.', target: [5.9, 67.6, 88.2, 13.2], label: 'Ava Chen, Bus 21',
+        miss: 'Look at the number before the group name. That’s the bus.', why: 'Ava Chen is on Bus 21, and the note icon means she’s absent today.' },
+      { type: 'scenario', id: 't14', title: 'Read the icon', img: 'practice/cit/exceptions.jpg', alt: 'Exceptions list with four campers',
+        text: 'Maya Torres has the arrows icon and “Drop-Off at Camp.” What does that mean?',
+        options: [o('A', 'She’s taking a different route today. A parent is dropping her off at camp.'),
+          o('B', 'She’s absent today.', 'Absent campers have the note icon.'),
+          o('C', 'She switched to a new bus for the summer.', 'Exceptions are for today only.')],
+        correct: 'A', why: 'The arrows icon means a different route today, usually a drop-off or pick-up at camp.' },
+      { type: 'order', id: 't12', title: 'Morning attendance, start to finish', prompt: 'Tap the steps in order.',
+        steps: ['Open Attendance', 'Pick AM-Arrival', 'Buses → your bus', 'Tap ··· next to the camper', 'Tap Present', 'Choose the adult who’s there, check the box, Submit'] },
+    ],
   };
 
   C['p1-arrivals'] = {
     cards: [
-      { title: 'The shape of the day', points: [
-        'Morning: buses arrive at camp between about 8:50 and 9:30.',
-        'Afternoon: load when you’re told, after everyone has used the bathroom. Buses leave around 4:00, then follow the route home.'] },
-      { title: 'Morning arrival at camp', points: [
-        '1. Make sure morning attendance is done.',
-        '2. Wait for the “All-Clear” signal from Dennis before unloading.',
-        '3. Announce: gather all your belongings.',
-        '4. Help campers off the bus and up Happiness Hill. Other staff help them to their groups.',
-        '5. Sweep the bus for backpacks, sleeping campers and water bottles.',
-        '6. Hand Dennis any Incident Reports. Move quickly through the parking lot.'] },
-      { title: 'Afternoon meeting spots', points: [
-        'Center Court: Bergen, Montclair, Orange, Rockland and Westchester buses.',
-        'Dining Hall (also called the Dining Room): Hoboken, Jersey City and Weehawken buses.',
-        'Picnic Grove: NYC buses.',
-        'Playdeck: staff kids and campers picked up by parents.'] },
-      { title: 'Leaving camp, step by step', points: [
-        '1. Check that every camper used the bathroom.',
-        '2. Take attendance and check Exceptions. Missing a camper who isn’t on Exceptions? Tell Camp Leadership.',
-        '3. Tell camp you have everyone.',
-        '4. Wait for the signal.',
-        '5. Load the bus.',
-        '6. Take attendance once more on the bus.'],
-        note: 'Telling camp you have everyone is not the same as the All Done button. All Done is only for after your last drop-off.' },
-      { title: 'Dropping off at home', points: [
-        'Release campers only to an authorized adult, and check ID until you know who’s who.',
-        'Some campers are allowed to Self Release, go into an Empty Home, or go in With Doorman. Make sure they’re inside before you pull away.',
-        'No Self Release? You must see a parent or authorized adult. If no one is outside, walk the camper to the door, knock, and be patient.',
-        'Adult not on the list or no ID? Call camp right away.',
-        'No one home? Check you’re not early for the drop-off window. Call camp before moving to the next stop.'] },
-      { title: 'Central stops (Hoboken area)', points: [
-        'Same rules: release only to an authorized adult, and check ID.',
-        'Some campers are allowed to Self Release and walk home alone.',
-        'Adult not on the list or no ID? Call camp right away.',
-        'No one there to meet a camper? Text the family through Bus Comms or call camp. Call camp before heading home if you couldn’t drop a camper off.'],
+      { title: 'The shape of the day', img: 'img/cards/shape-of-the-day.svg', alt: 'Buses arrive 8:50–9:30 and leave around 4:00', points: [
+        ['Morning:', ' arrive at camp about 8:50–9:30.'],
+        ['Afternoon:', ' bathroom first, load when told, leave about 4:00.']] },
+      { title: 'Morning arrival at camp', img: 'img/cards/happiness-hill.webp', alt: 'The path up Happiness Hill from the lower lot', ordered: true, points: [
+        ['Finish', ' attendance.'],
+        ['Wait', ' for Dennis’s All-Clear.'],
+        ['Announce:', ' grab your stuff.'],
+        ['Help', ' campers off and up Happiness Hill.'],
+        ['Sweep', ' the bus for bags, bottles and sleepers.'],
+        ['Hand', ' Dennis any Incident Reports.']] },
+      { title: 'Afternoon meeting spots', img: [
+          { src: 'img/cards/meet-center-court.webp', alt: 'Center Court: Bergen, Montclair, Orange, Rockland and Westchester buses' },
+          { src: 'img/cards/meet-dining-hall.webp', alt: 'Dining Hall: Hoboken, Weehawken and Jersey City buses' }],
+        points: [], caption: 'The Dining Hall is also called the Dining Room.' },
+      { title: 'More meeting spots', img: [
+          { src: 'img/cards/meet-picnic-grove.webp', alt: 'Picnic Grove: NYC buses' },
+          { src: 'img/cards/meet-playdeck.webp', alt: 'Playdeck: staff kids and parent pick-ups' }],
+        points: [], caption: 'Find your spot, then wait for the signal to load.' },
+      { title: 'Leaving camp, step by step', img: 'img/cards/leaving-camp.svg', alt: 'Bathroom, attendance, tell camp, wait, load, attendance again', ordered: true, points: [
+        ['Bathroom', ' check for everyone.'],
+        ['Attendance', ' + Exceptions. Missing someone not on Exceptions? Tell Camp Leadership.'],
+        ['Tell camp', ' you have everyone.'],
+        ['Wait', ' for the signal.'],
+        ['Load', ' the bus.'],
+        ['Attendance again', ' on the bus.']],
+        note: 'Telling camp you have everyone is not the All Done button. All Done is only after your last drop-off.' },
+      { title: 'Dropping off at home', img: 'img/cards/dropping-off-at-home.svg', alt: 'Counselor checks ID before releasing a camper at the door', points: [
+        ['Authorized adult only.', ' Check ID until you know who’s who.'],
+        ['Self Release, Empty Home, With Doorman:', ' watch them get inside.'],
+        ['No one outside?', ' Walk to the door, knock, be patient.']] },
+      { title: 'No one there?', img: 'img/cards/no-one-home.svg', alt: 'Check if you are early, then call camp', points: [
+        ['Check the time.', ' Are you early for the window?'],
+        ['Still no one?', ' Call camp before the next stop.'],
+        ['Adult not on the list, or no ID?', ' Call camp right away.']] },
+      { title: 'Central stops (Hoboken area)', img: 'img/cards/central-stops.svg', alt: 'A central stop with adults waiting', points: [
+        ['Same rules:', ' authorized adult, check ID.'],
+        ['Self Release', ' campers may walk home alone.'],
+        ['No one there?', ' Text the family in Bus Comms or call camp. Call camp before you leave.']],
         note: 'This replaces “use the camp phone to text their parents.” Every bus uses Bus Comms.' },
-      { title: 'Authorized Grown Ups', points: [
-        'In CampInTouch, tap a camper’s name to see their Authorized Grown Ups list.',
-        'Parents can add or remove names, so check carefully every time.',
-        'Self Release, Empty Home and With Doorman permissions appear on this list.',
-        'Check ID for everyone, even parents, until you’re 100% sure.',
-        'Never tap a phone number in CampInTouch. It calls from your own phone and shows the family your number. Text families through Bus Comms instead.'] },
-      { title: 'Last drop-off done?', points: [
-        'Once you’re off the bus and your last camper is dropped off, tap All Done in Bus Comms. You’ll learn more in Part 2.'] },
+      { title: 'Authorized Grown Ups', img: 'img/cards/authorized-grown-ups.svg', alt: 'Authorized Grown Ups list and an ID card', points: [
+        ['Tap a camper’s name', ' in CampInTouch to see the list.'],
+        ['It can change,', ' so check every time. Self Release, Empty Home and With Doorman show here.'],
+        ['Check ID for everyone,', ' even parents, until you’re sure.']] },
+      { title: 'Never tap a parent’s number', img: 'img/cards/dont-tap-numbers.svg', alt: 'Do not tap a number in CampInTouch; text in Bus Comms', points: [
+        ['It calls from your own phone', ' and shows the family your number.'],
+        ['Text families in Bus Comms', ' instead.']] },
+      { title: 'Last drop-off done?', img: 'img/cards/all-done.svg', alt: 'Tap All Done in Bus Comms after the last drop-off', points: [
+        ['Off the bus and last camper dropped off?', ' Tap All Done in Bus Comms. More in Part 2.']] },
     ],
     checks: [
       q('q1', 'Your bus pulls into the lower lot in the morning. When do campers get off?', [

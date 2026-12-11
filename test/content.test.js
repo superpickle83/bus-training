@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const root = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 
 // ── 1. Static checks on the content files ──
 const ctx = { window: {} }; vm.createContext(ctx);
@@ -20,6 +20,12 @@ for (const m of W.TRAIN_MODULES) {
     assert(q.options.filter(o => o.k !== q.correct).every(o => o.note), m.id + ' ' + q.id + ' every wrong option explains why');
   });
   if (m.steps.includes('read')) assert(c.cards && c.cards.length >= 3, m.id + ' has reading cards');
+  (c.cards || []).forEach(k => {
+    const imgs = k.img ? (Array.isArray(k.img) ? k.img.map(x => x.src) : [k.img]) : [];
+    if (m.part === 1) assert(imgs.length, m.id + ' card has a picture: ' + k.title);
+    imgs.concat((k.key || []).map(x => x.icon)).forEach(src => assert(fs.existsSync(path.join(root, src)), 'image file exists: ' + src));
+  });
+  (c.practice || []).forEach(d => { if (d.img) assert(fs.existsSync(path.join(root, d.img)), 'practice image exists: ' + d.img); });
   if (m.steps.includes('watch') && m.id !== 'p2-texting') {
     const s = JSON.parse(fs.readFileSync(path.join(root, 'videos', m.id + '.script.json'), 'utf8'));
     assert(s.id === m.id && s.scenes.length >= 6, m.id + ' draft script');
@@ -81,8 +87,25 @@ const server = http.createServer((req, res) => {
   await p.locator('button.primary', { hasText: 'read these' }).click();
   await p.waitForSelector('.opt'); await answerAll(p, 'p1-arrivals');
   await p.waitForSelector('text=Practice 1 of');
-  const drills = W.TRAIN_CONTENT['p1-arrivals'].practice;
-  for (const d of drills) {
+  const runDrills = async (p, mod) => { for (const d of W.TRAIN_CONTENT[mod].practice) {
+    if (d.img) {
+      const img = p.locator('.shot img').first(); await img.waitFor();
+      assert(await img.evaluate(i => i.complete ? i.naturalWidth > 0 : new Promise(r => { i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); })), 'practice image loads: ' + d.img);
+    }
+    if (d.type === 'tap') {
+      const [x, y, w, ht] = d.target;
+      await p.locator('.tapframe .tgt').evaluate(el => el.scrollIntoView({ block: 'center' }));
+      const bb = await p.locator('.tapframe').boundingBox();
+      // a wrong tap near the target (on screen): beside it if it's narrow, just below it if it's wide
+      const fx = w > 50 ? (x + w / 2) / 100 : (x > 50 ? (x - 12) / 100 : (x + w + 12) / 100);
+      const fy = w > 50 ? (y + ht + 4) / 100 : (y + ht / 2) / 100;
+      await p.mouse.click(bb.x + bb.width * fx, bb.y + bb.height * fy);
+      assert(await p.locator('.tapframe .tgt.show').count() === 1, 'tap: right spot shown after a miss');
+      assert(await p.locator('.bad', { hasText: 'Tap the highlighted spot' }).count() === 1, 'tap: miss explained');
+      if (process.env.SHOTS && d.id === 't5') { await p.locator('.bad').evaluate(e => e.scrollIntoView({ block: 'end' })); await p.screenshot({ path: process.env.SHOTS + '/drill-miss.png' }); }
+      await p.mouse.click(bb.x + bb.width * (x + w / 2) / 100, bb.y + bb.height * (y + ht / 2) / 100);
+      assert(await p.locator('.tapframe .tgt.ok').count() === 1, 'tap: right spot accepted');
+    } else
     if (d.type === 'match') {
       const rows = p.locator('.matchrow');
       await rows.nth(0).locator('.chipbtn', { hasText: d.choices.find(c => c !== d.items[0].answer) }).click();
@@ -102,9 +125,34 @@ const server = http.createServer((req, res) => {
       await p.locator('.opt', { hasText: new RegExp('^' + d.correct + '\\s') }).click();
     }
     await p.locator('button.primary', { hasText: /^(Next practice|Done)$/ }).click();
-  }
+  } };
+  await runDrills(p, 'p1-arrivals');
   await p.locator('button.primary', { hasText: /^Finish$/ }).click();
   await p.waitForSelector('text=Module complete');
+
+  // Card pictures load and bold leads render (walk every Part 1 module's cards).
+  for (const mid of ['p1-welcome', 'p1-travel', 'p1-attendance', 'p1-arrivals']) {
+    const pg = await open(`${base}?preview=0&path=new#/m/${mid}`);
+    for (let i = 0; i < W.TRAIN_CONTENT[mid].cards.length; i++) {
+      if (i) await pg.locator('button.nav.fwd').click();
+      const imgs = pg.locator('.cardface img');
+      await pg.waitForFunction(() => [...document.querySelectorAll('.cardface img')].every(im => im.complete));
+      const ok = await imgs.evaluateAll(els => els.length > 0 && els.every(im => im.naturalWidth > 0));
+      assert(ok, mid + ' card ' + (i + 1) + ' picture loads');
+    }
+    await pg.close();
+  }
+  console.log('card pictures ok');
+
+  // Attendance practice on the CampInTouch screenshots: every tap drill (miss first), scenarios, order.
+  p = await open(`${base}?preview=0&path=new#/m/p1-attendance`);
+  for (let i = 1; i < W.TRAIN_CONTENT['p1-attendance'].cards.length; i++) await p.locator('button.nav.fwd').click();
+  await p.locator('button.primary', { hasText: 'read these' }).click();
+  await p.waitForSelector('.opt'); await answerAll(p, 'p1-attendance');
+  await runDrills(p, 'p1-attendance');
+  await p.locator('button.primary', { hasText: /^Finish$/ }).click();
+  await p.waitForSelector('text=Module complete');
+  console.log('attendance tap practice ok');
   console.log('practice drills ok');
 
   // Video not rendered yet → draft script + preview-only button → check → practice placeholder (p2-broadcast).
