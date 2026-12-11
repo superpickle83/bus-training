@@ -39,7 +39,8 @@
         ['Bus Buddy:', ' helps the Captain, ready to step in.'],
         ['Driver:', ' a licensed pro who drives the route with you.']],
         note: 'Some buses also have a Co-Captain, an Assistant Captain, or a Sub for the day.' },
-      { title: 'What the Captain does', img: 'img/cards/captain-jobs.svg', alt: 'Attendance, greeting parents, talking with camp, behavior, Bus Games, helping the driver', points: [
+      { title: 'What bus counselors do', img: 'img/cards/counselor-jobs.svg', alt: 'Attendance, greeting parents, talking with camp, behavior, Bus Games, helping the driver', points: [
+        ['Everyone on the bus', ' shares these jobs. The Captain leads.'],
         ['Attendance,', ' greeting parents and talking with camp.'],
         ['Behavior,', ' Bus Games and activities.'],
         ['Helping campers', ' on and off, and supporting the driver.']] },
@@ -225,7 +226,7 @@
         ['Wait', ' for Dennis’s All-Clear.'],
         ['Announce:', ' grab your stuff.'],
         ['Help', ' campers off and up Happiness Hill.'],
-        ['Sweep', ' the bus for bags, bottles and sleepers.'],
+        ['Walk the whole bus', ' and check every seat for campers or bags left behind.'],
         ['Hand', ' Dennis any Incident Reports.']] },
       { title: 'Afternoon meeting spots', img: [
           { src: 'img/cards/meet-center-court.webp', alt: 'Center Court: Bergen, Montclair, Orange, Rockland and Westchester buses' },
@@ -293,7 +294,7 @@
           { label: 'Staff kids & parent pickups', answer: 'Playdeck' }] },
       { type: 'order', id: 'am', title: 'Morning arrival', prompt: 'Tap the morning arrival steps in order.',
         steps: ['Finish morning attendance', 'Wait for the All-Clear from Dennis', 'Announce: gather your belongings',
-          'Help campers off toward Happiness Hill', 'Sweep the bus', 'Hand Dennis any Incident Reports'] },
+          'Help campers off toward Happiness Hill', 'Check every seat for campers and bags', 'Hand Dennis any Incident Reports'] },
       { type: 'order', id: 'pm', title: 'Leaving camp', prompt: 'Tap the afternoon steps in order.',
         steps: ['Bathroom check', 'Attendance + Exceptions', 'Tell camp you have everyone', 'Wait for the signal',
           'Load the bus', 'Attendance once more on the bus'] },
