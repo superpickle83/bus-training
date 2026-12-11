@@ -395,7 +395,7 @@
   // Practice bus app: the real Bus Comms app with made-up families (practice/app/runner.js). A task is done
   // when the practice server sees the right action, e.g. { goal: [{ event: 'broadcast' }] }. Goal steps must
   // happen in order; each step matches when every key it lists equals the event's value (`href` matches by prefix,
-  // `say` is not matched: it's the nudge shown once that step is done).
+  // `say` is the nudge shown once that step is done, `miss` the note when the right kind of action goes wrong).
   function appDrill(box, env, d, onNext, more) {
     const { h } = env;
     const fb = h('div', { role: 'status', 'aria-live': 'polite' });
@@ -406,7 +406,7 @@
     if (!window.PracticeBus) { fb.append(h('div', { class: 'bad' }, 'The practice app didn’t load. Refresh and try again.')); return; }
     const goal = d.goal || [];
     let step = 0, done = false, session = null, timer = null;
-    const matches = (g, type, data) => g.event === type && Object.keys(g).every(k => k === 'event' || k === 'say' ||
+    const matches = (g, type, data) => g.event === type && Object.keys(g).every(k => k === 'event' || k === 'say' || k === 'miss' ||
       (k === 'href' ? String(data.href || '').startsWith(g.href) : data[k] === g[k]));
     const finish = () => {
       done = true; clearInterval(timer);
@@ -424,6 +424,7 @@
       if (type === 'alldone' && data.early) say('bad', 'Not yet — All Done is only for the afternoon, after your last drop-off.');
       if (type === 'login' && !data.ok) say('bad', 'That PIN didn’t work. It’s the last 4 digits of your cell + your 2-digit bus number.');
       if (type === 'refused') say('bad', 'That part of the app isn’t in practice mode.');
+      if (step < goal.length && goal[step].event === type && goal[step].miss && !matches(goal[step], type, data)) say('bad', goal[step].miss);
       if (step < goal.length && matches(goal[step], type, data)) {
         step++;
         if (step === goal.length) finish();

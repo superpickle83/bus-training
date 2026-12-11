@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // Must match API_SECRET in .env — interim approach until auth session is implemented
+  window.API_KEY = 'REPLACE_WITH_API_SECRET';
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#462770">
+<link rel="manifest" href="/gps-pwa/manifest.json">
+<link rel="apple-touch-icon" href="/gps-pwa/icon-192.png">
+<title>Bus Location — Deerkill</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html { font-size: 110%; }
+  :root {
+    --purple: #462770;
+    --purple-mid: #5C3690;
+    --purple-light: #EDE8F5;
+    --gold: #F5A623;
+    --gold-light: #FEF3DC;
+    --cream: #FAF8F3;
+    --ink: #1A1A1A;
+    --muted: #7A7268;
+    --white: #FFFFFF;
+    --green: #22C55E;    --green-bg: #F0FDF4;
+    --red: #EF4444;      --red-bg: #FEF2F2;
+    --yellow: #EAB308;   --yellow-bg: #FEFCE8;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--cream);
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    color: var(--ink);
+  }
+
+  .header {
+    background: var(--purple);
+    padding: calc(16px + var(--safe-top)) 20px 16px;
+    flex-shrink: 0;
+  }
+  .header-eyebrow {
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--gold); opacity: 0.85; margin-bottom: 4px;
+  }
+  .header-title { font-size: 22px; font-weight: 700; color: var(--white); }
+  .header-sub   { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  .content {
+    flex: 1; padding: 24px 20px;
+    display: flex; flex-direction: column; gap: 20px;
+    max-width: 500px; width: 100%; margin: 0 auto;
+  }
+
+  /* Bus selector */
+  .field-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  .bus-select {
+    width: 100%; padding: 14px 16px;
+    background: var(--white); border: 2px solid #C4B3E0;
+    border-radius: 6px; font-size: 18px; font-weight: 700;
+    color: var(--purple); cursor: pointer; outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23462770' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+  }
+  .bus-select:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(70,39,112,0.15); }
+  .bus-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Status card */
+  .status-card {
+    background: var(--white); border-radius: 8px;
+    padding: 20px; border: 2px solid #C4B3E0;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .status-card.active  {
+    border-color: var(--green); background: #F0FDF4;
+    box-shadow: 0 3px 10px rgba(34,197,94,0.18), 0 1px 3px rgba(34,197,94,0.10);
+  }
+  .status-card.error   {
+    border-color: var(--red); background: #FEF2F2;
+    box-shadow: 0 3px 10px rgba(239,68,68,0.18), 0 1px 3px rgba(239,68,68,0.10);
+  }
+  .status-card.idle    { border-color: #C4B3E0; }
+
+  .status-indicator {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    padding: 10px 12px;
+    border-left: 4px solid var(--muted);
+    background: rgba(0,0,0,0.03);
+  }
+  .status-card.active .status-indicator { border-left-color: var(--green); }
+  .status-card.error  .status-indicator { border-left-color: var(--red); }
+
+  .pulse-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+  }
+  .pulse-dot.green { background: var(--green); animation: pulse-green 2s infinite; }
+  .pulse-dot.red   { background: var(--red); }
+  .pulse-dot.gold  { background: var(--gold); }
+
+  @keyframes pulse-green {
+    0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    50%       { opacity: 0.9; transform: scale(1.1); box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  }
+
+  .status-label { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -0.2px; }
+  .status-detail { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+
+  .coords {
+    font-size: 13px; font-family: 'Courier New', monospace;
+    color: var(--purple); background: var(--purple-light);
+    padding: 8px 10px; border-radius: 4px; margin-top: 8px;
+    word-break: break-all; font-weight: 600;
+  }
+  .coords.acc-good  { color: #15803D; background: var(--green-bg); }
+  .coords.acc-ok    { color: #854D0E; background: var(--yellow-bg); }
+  .coords.acc-poor  { color: #991B1B; background: var(--red-bg); }
+
+  .countdown {
+    font-size: 36px; font-weight: 800; color: var(--green);
+    text-align: center; margin-top: 14px;
+    font-feature-settings: "tnum"; letter-spacing: -1px;
+  }
+  .countdown.warning { color: var(--yellow); }
+  .countdown.urgent  { color: var(--red); }
+  .countdown-label {
+    font-size: 10px; text-align: center; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; font-weight: 700;
+  }
+
+  /* Action buttons */
+  .btn-row { display: flex; flex-direction: column; gap: 12px; }
+
+  .btn {
+    width: 100%; padding: 18px 16px; border-radius: 6px;
+    border: none; font-size: 15px; font-weight: 800;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.12s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:active { opacity: 0.82; }
+  .btn:disabled { opacity: 0.30; cursor: not-allowed; }
+
+  .btn-start  { background: var(--green); color: var(--white); }
+  .btn-now    { background: var(--purple); color: var(--white); }
+  .btn-stop   { background: var(--red); color: var(--white); }
+
+  .btn-row-h { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Error message */
+  .error-msg {
+    font-size: 13px; font-weight: 700; color: var(--red); margin-top: 6px;
+    padding: 10px 12px; background: #FEF2F2;
+    border-radius: 4px; border-left: 4px solid var(--red);
+  }
+
+  /* ── GAMES LIVE BAR ── */
+  .games-live-bar {
+    display: none; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #462770, #7C3AED);
+    color: #fff; border: none; width: 100%;
+    padding: 12px 20px; cursor: pointer; font-size: 14px; font-weight: 700;
+    text-align: left;
+  }
+  .games-live-bar.visible { display: flex; }
+  .games-live-bar .pulse-dot-g {
+    width: 10px; height: 10px; border-radius: 50%; background: #FCD34D;
+    animation: pulse-gold 1.4s infinite; flex-shrink: 0;
+  }
+  @keyframes pulse-gold {
+    0%,100%{ box-shadow:0 0 0 0 rgba(252,211,77,0.6); }
+    50%    { box-shadow:0 0 0 6px rgba(252,211,77,0); }
+  }
+
+  /* ── GAMES MODAL ── */
+  .bg-overlay {
+    display:none; position:fixed; inset:0; z-index:900;
+    background:rgba(0,0,0,0.55); align-items:flex-end; justify-content:center;
+  }
+  .bg-overlay.open { display:flex; }
+  .bg-modal {
+    background:var(--cream); border-radius:16px 16px 0 0;
+    width:100%; max-width:520px; max-height:88dvh;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .bg-modal-header {
+    padding:16px 20px 12px; background:var(--purple); color:var(--white);
+    display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+  }
+  .bg-modal-title { font-size:17px; font-weight:800; }
+  .bg-modal-close { background:rgba(255,255,255,0.15); border:none; border-radius:4px;
+    color:var(--white); font-size:18px; padding:6px 10px; cursor:pointer; }
+  .bg-modal-body { flex:1; overflow-y:auto; padding:16px 20px; }
+  .bg-loading { color:var(--muted); text-align:center; padding:24px 0; font-size:14px; }
+  .bg-question { margin-bottom:20px; padding-bottom:18px; border-bottom:1px solid #E5E0D8; }
+  .bg-q-label { font-size:14px; font-weight:700; color:var(--ink); margin-bottom:10px; }
+  .bg-q-num { display:inline-block; background:var(--purple); color:#fff;
+    border-radius:4px; padding:2px 7px; font-size:11px; margin-right:6px; }
+  .bg-option { display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border:2px solid #E5E0D8; border-radius:6px; margin-bottom:6px; cursor:pointer; font-size:14px; }
+  .bg-option:has(input:checked) { border-color:var(--purple); background:var(--purple-light); }
+  .bg-free-input { width:100%; padding:10px 12px; border:2px solid #E5E0D8; border-radius:6px;
+    font-size:14px; font-family:inherit; resize:vertical; }
+  .bg-modal-footer { padding:12px 20px calc(12px + var(--safe-bottom));
+    border-top:1px solid #E5E0D8; flex-shrink:0; }
+  .bg-submit-btn { width:100%; padding:16px; background:var(--purple); color:#fff;
+    border:none; border-radius:8px; font-size:15px; font-weight:800;
+    text-transform:uppercase; letter-spacing:0.5px; cursor:pointer; }
+  .bg-submit-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .bg-result-title { font-size:20px; font-weight:800; text-align:center;
+    color:var(--purple); margin-bottom:16px; }
+  .bg-pts-row { display:flex; justify-content:space-between; padding:8px 0;
+    border-bottom:1px solid #E5E0D8; font-size:14px; }
+  .bg-pts-total { display:flex; justify-content:space-between; padding:12px 0 0;
+    font-size:16px; font-weight:800; color:var(--purple); }
+  .bg-sb-title { font-size:13px; font-weight:700; text-transform:uppercase;
+    letter-spacing:1px; color:var(--muted); margin:16px 0 8px; }
+  .bg-sb-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .bg-sb-table th { text-align:left; padding:6px 8px; border-bottom:2px solid #E5E0D8; color:var(--muted); font-size:11px; text-transform:uppercase; }
+  .bg-sb-table td { padding:8px 8px; border-bottom:1px solid #E5E0D8; }
+  .bg-sb-table tr.rk1 td { background:#FFFBEB; font-weight:700; }
+  .bg-sb-table tr.rk2 td { background:#F8FAFC; }
+  .bg-sb-table tr.rk3 td { background:#FFF7F0; }
+  .bg-dup-notice { background:#FEF3DC; border:1px solid #F5A623; border-radius:6px;
+    padding:12px 14px; font-size:13px; font-weight:600; color:#854D0E; }
+
+  .install-banner {
+    background: var(--gold); padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--purple); font-weight: 600;
+  }
+  .install-banner.hidden { display: none; }
+  .install-x { background: none; border: none; font-size: 18px; cursor: pointer;
+    color: var(--purple); opacity: 0.5; margin-left: auto; }
+
+  .footer {
+    padding: calc(16px + var(--safe-bottom)) 20px 16px;
+    text-align: center; font-size: 11px; color: var(--muted);
+  }
+
+  /* ── CONFIRM MAP OVERLAY ── */
+  .confirm-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: var(--cream); flex-direction: column;
+  }
+  .confirm-overlay.show { display: flex; }
+
+  .confirm-header {
+    background: var(--purple);
+    padding: calc(14px + var(--safe-top)) 16px 14px;
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  }
+  .confirm-header-text { flex: 1; }
+  .confirm-title { font-size: 17px; font-weight: 700; color: var(--white); }
+  .confirm-sub   { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  .confirm-cancel-btn {
+    background: rgba(255,255,255,0.15); border: none; border-radius: 4px;
+    color: var(--white); font-size: 13px; font-weight: 700;
+    padding: 10px 16px; cursor: pointer; flex-shrink: 0;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  #confirmMap { flex: 1; min-height: 0; }
+
+  .confirm-footer {
+    padding: 14px 16px calc(14px + var(--safe-bottom));
+    background: var(--white); border-top: 1px solid #E5E0D8;
+    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  }
+  .confirm-hint {
+    font-size: 12px; color: var(--muted); text-align: center;
+  }
+  .btn-confirm {
+    background: var(--green); color: var(--white);
+    border: none; border-radius: 6px; padding: 18px 16px;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-confirm:active { opacity: 0.82; }
+
+  .pin-input {
+    width: 100%; padding: 18px 16px;
+    background: var(--white); border: 2px solid #C4B3E0;
+    border-radius: 6px; font-size: 32px; font-weight: 700;
+    color: var(--purple); outline: none; text-align: center;
+    letter-spacing: 8px; font-feature-settings: "tnum";
+  }
+  .pin-input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(70,39,112,0.15); }
+
+  .switch-bus-btn {
+    display: none; background: rgba(255,255,255,0.15); border: none;
+    border-radius: 4px; color: var(--white); font-size: 12px; font-weight: 700;
+    padding: 6px 12px; cursor: pointer; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Deerkill Day Camp</div>
+  <div class="header-title">Share My Location</div>
+  <div class="header-sub" id="headerSub">Enter your PIN to begin</div>
+  <button class="switch-bus-btn" id="switchBusBtn" onclick="logoutSession()">Switch Bus</button>
+</div>
+
+<button class="games-live-bar" id="gamesLiveBar" onclick="openBgModal()">
+  <div class="pulse-dot-g"></div>
+  <span>🎯 Bus Games are LIVE — Tap to Play!</span>
+</button>
+
+
+<div class="content" id="loginSection">
+  <div>
+    <div class="field-label">GPS Staff PIN</div>
+    <input type="tel" class="pin-input" id="loginPin" inputmode="numeric"
+           maxlength="6" placeholder="——————" autocomplete="off"
+           oninput="var v=this.value.replace(/\D/g,'');this.value=v;if(v.length===6)submitLogin();">
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.6;">
+      Last 4 digits of your phone + your 2-digit bus number<br>
+      <span style="font-family:'Courier New',monospace;color:var(--purple);font-size:13px;">e.g. 432135 → phone ···4321, bus 35</span>
+    </div>
+  </div>
+  <div id="loginError" class="error-msg hidden"></div>
+  <button class="btn btn-start" id="btnLogin" onclick="submitLogin()">Continue</button>
+</div>
+
+<div class="content" id="trackingUI" style="display:none">
+
+  <!-- Bus selector -->
+  <div>
+    <div class="field-label">Your Bus</div>
+    <select class="bus-select" id="busSelect">
+      <option value="">— Select bus —</option>
+      <optgroup label="Buses 23–35">
+        <option>23</option><option>24</option><option>25</option>
+        <option>26</option><option>27</option><option>28</option>
+        <option>29</option><option>30</option><option>31</option>
+        <option>32</option><option>33</option><option>34</option><option>35</option>
+      </optgroup>
+      <optgroup label="Buses 40–49">
+        <option>40</option><option>41</option><option>42</option>
+        <option>43</option><option>44</option><option>45</option>
+        <option>46</option><option>47</option><option>48</option><option>49</option>
+      </optgroup>
+      <optgroup label="Other">
+        <option>51</option><option>52</option>
+        <option>80</option><option>81</option>
+      </optgroup>
+    </select>
+  </div>
+
+  <!-- Status card -->
+  <div class="status-card idle" id="statusCard">
+    <div class="status-indicator">
+      <div class="pulse-dot" id="pulseDot"></div>
+      <div>
+        <div class="status-label" id="statusLabel">Not Sharing</div>
+        <div class="status-detail" id="statusDetail">Tap Start Sharing to begin</div>
+      </div>
+    </div>
+    <div class="coords hidden" id="coordsDisplay"></div>
+    <div id="countdownWrap" style="display:none">
+      <div class="countdown" id="countdown">1:30:00</div>
+      <div class="countdown-label">Time Remaining</div>
+    </div>
+  </div>
+
+  <!-- Error display -->
+  <div class="error-msg hidden" id="errorMsg"></div>
+
+  <!-- Action buttons -->
+  <div class="btn-row" id="btnRow">
+    <button class="btn btn-start" id="btnStart" onclick="startSession()">
+      Start Sharing — 90 Min
+    </button>
+    <div class="btn-row-h">
+      <button class="btn btn-now" id="btnNow" onclick="shareNow()">
+        Share Now
+      </button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopSession()" disabled>
+        End Session
+      </button>
+    </div>
+  </div>
+
+</div><!-- /trackingUI -->
+
+<div class="footer">Location updates every 3 minutes · 90-minute session</div>
+
+<!-- ── CONFIRM LOCATION OVERLAY ── -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-header">
+    <div class="confirm-header-text">
+      <div class="confirm-title">Confirm Location</div>
+      <div class="confirm-sub" id="confirmSub">Drag the pin to your exact spot</div>
+    </div>
+    <button class="confirm-cancel-btn" onclick="cancelConfirm()">Cancel</button>
+  </div>
+  <div id="confirmMap"></div>
+  <div class="confirm-footer">
+    <div class="confirm-hint">Drag the pin to adjust · tap map to re-center pin</div>
+    <button class="btn-confirm" onclick="confirmAndSend()">Send This Location</button>
+  </div>
+</div>
+
+<!-- GAMES MODAL -->
+<div class="bg-overlay" id="bgOverlay" onclick="closeBgModal(event)">
+  <div class="bg-modal">
+    <div class="bg-modal-header">
+      <div class="bg-modal-title">🎯 Bus Games</div>
+      <button class="bg-modal-close" onclick="closeBgModalDirect()">✕</button>
+    </div>
+    <div class="bg-modal-body" id="bgModalBody">
+      <div class="bg-loading">Loading…</div>
+    </div>
+    <div class="bg-modal-footer" id="bgModalFooter" style="display:none">
+      <button class="bg-submit-btn" id="bgSubmitBtn" onclick="submitBgAnswers()">Submit Answers</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────
+let sessionActive   = false;
+let sessionEnd      = null;   // Date
+let intervalId      = null;   // setInterval for GPS pings
+let countdownId     = null;   // setInterval for countdown display
+let lastPingTime    = null;
+let lastCoords      = null;
+let gpsToken        = null;   // issued by /api/gps/token
+let session         = null;   // { busNumber, staffName, role, staffPhone }
+
+// ── ELEMENTS ──────────────────────────────────────────────
+const busSelect     = document.getElementById('busSelect');
+const statusCard    = document.getElementById('statusCard');
+const pulseDot      = document.getElementById('pulseDot');
+const statusLabel   = document.getElementById('statusLabel');
+const statusDetail  = document.getElementById('statusDetail');
+const coordsDisplay = document.getElementById('coordsDisplay');
+const countdownWrap = document.getElementById('countdownWrap');
+const countdownEl   = document.getElementById('countdown');
+const errorMsg      = document.getElementById('errorMsg');
+const btnStart      = document.getElementById('btnStart');
+const btnNow        = document.getElementById('btnNow');
+const btnStop       = document.getElementById('btnStop');
+const headerSub     = document.getElementById('headerSub');
+
+
+// ── GPS LOGIN ─────────────────────────────────────────────
+async function submitLogin() {
+  const pinEl    = document.getElementById('loginPin');
+  const pin      = (pinEl.value || '').replace(/\D/g, '');
+  const loginErr = document.getElementById('loginError');
+  loginErr.classList.add('hidden');
+
+  if (!/^\d{6}$/.test(pin)) {
+    loginErr.textContent = 'Enter your full 6-digit PIN.';
+    loginErr.classList.remove('hidden');
+    return;
+  }
+
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+
+  try {
+    const resp = await _origFetch('/api/gps/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      loginErr.textContent = data.error || 'PIN not recognized — check your digits.';
+      loginErr.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = 'Continue';
+      pinEl.value = '';
+      return;
+    }
+    gpsToken = data.token;
+    session  = data.session;
+    const today = new Date().toISOString().slice(0, 10);
+    localStorage.setItem('dkGpsSession', JSON.stringify({ ...data.session, token: data.token, date: today }));
+    activateSession();
+  } catch (err) {
+    loginErr.textContent = 'Connection error — please try again.';
+    loginErr.classList.remove('hidden');
+    btn.disabled = false;
+    btn.textContent = 'Continue';
+  }
+}
+
+function activateSession() {
+  busSelect.value    = session.busNumber;
+  busSelect.disabled = true;
+  headerSub.textContent = `${session.staffName} · Bus ${session.busNumber}`;
+  document.getElementById('switchBusBtn').style.display = 'block';
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('trackingUI').style.display   = 'flex';
+  loadConfig().catch(() => {});
+}
+
+function restoreSession() {
+  try {
+    const raw = localStorage.getItem('dkGpsSession');
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    const today = new Date().toISOString().slice(0, 10);
+    if (saved.date !== today) { localStorage.removeItem('dkGpsSession'); return false; }
+    gpsToken = saved.token;
+    session  = { busNumber: saved.busNumber, staffName: saved.staffName, role: saved.role, staffPhone: saved.staffPhone };
+    activateSession();
+    return true;
+  } catch(e) { return false; }
+}
+
+function logoutSession() {
+  localStorage.removeItem('dkGpsSession');
+  showLoginForm();
+}
+
+function showLoginForm(message) {
+  gpsToken = null;
+  session  = null;
+  if (sessionActive) stopSession();
+  document.getElementById('loginSection').style.display = 'flex';
+  document.getElementById('trackingUI').style.display   = 'none';
+  document.getElementById('switchBusBtn').style.display = 'none';
+  headerSub.textContent = 'Enter your PIN to begin';
+  const loginPin = document.getElementById('loginPin');
+  if (loginPin) loginPin.value = '';
+  const loginErr = document.getElementById('loginError');
+  if (message) {
+    loginErr.textContent = message;
+    loginErr.classList.remove('hidden');
+  } else {
+    loginErr.classList.add('hidden');
+  }
+  const btn = document.getElementById('btnLogin');
+  btn.disabled    = false;
+  btn.textContent = 'Continue';
+}
+
+// ── GPS ───────────────────────────────────────────────────
+const GEO_OPTIONS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 };
+
+let watchId     = null;   // watchPosition handle
+let bestPos     = null;   // most-accurate fix seen since last ping
+
+// Start continuous GPS watch — keeps the receiver warm between pings
+function startGPSWatch() {
+  if (!navigator.geolocation || watchId !== null) return;
+  watchId = navigator.geolocation.watchPosition(
+    pos => {
+      // Keep whichever fix has the smallest accuracy radius (lower = better)
+      if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
+        bestPos = pos;
+      }
+    },
+    err => console.warn('[GPS] watch error:', err.message),
+    GEO_OPTIONS
+  );
+}
+
+function stopGPSWatch() {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  bestPos = null;
+}
+
+// Return best available fix; fall back to one-shot if watcher hasn't settled yet
+function getPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Geolocation not supported on this device'));
+      return;
+    }
+    // Use watcher's best fix if it's recent (< 90s) and reasonably accurate (< 100m)
+    if (bestPos) {
+      const ageMs = Date.now() - bestPos.timestamp;
+      if (ageMs < 90000 && bestPos.coords.accuracy <= 100) {
+        return resolve(bestPos);
+      }
+    }
+    // Otherwise grab a fresh one-shot reading
+    navigator.geolocation.getCurrentPosition(resolve, reject, GEO_OPTIONS);
+  });
+}
+
+// autoSend=true  → send directly when accurate; show confirm map only if accuracy >150m
+// autoSend=false → always show confirm map (manual Share Now / breakdown use)
+async function pingGPS(autoSend = true) {
+  const busNumber = busSelect.value;
+  if (!busNumber) return;
+
+  let position;
+  try {
+    position = await getPosition();
+  } catch (err) {
+    showError(geoErrorMessage(err));
+    return;
+  }
+
+  // Reset best-fix buffer so next 3-min window starts fresh
+  bestPos = null;
+
+  const { latitude: lat, longitude: lon, accuracy, heading, speed } = position.coords;
+  lastCoords = { lat, lon, accuracy };
+
+  // Auto pings: send directly when accurate enough; show map for correction when not
+  // Manual pings: always show map so staff can verify / drag to exact spot
+  if (autoSend && accuracy <= 150) {
+    await sendLocation(busNumber, lat, lon, accuracy, heading, speed);
+  } else {
+    showConfirmMap(busNumber, lat, lon, accuracy, heading, speed);
+  }
+}
+
+// ── SEND LOCATION ─────────────────────────────────────────
+async function sendLocation(busNumber, lat, lon, accuracy, heading, speed) {
+  try {
+    const headers = { 'Content-Type': 'application/json', 'X-API-Key': API_KEY };
+    if (gpsToken) headers['X-GPS-Token'] = gpsToken;
+    const resp = await fetch('/api/gps/ping', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ busNumber, lat, lon, accuracy, heading, speed }),
+    });
+    if (resp.status === 401) {
+      showLoginForm('Session expired — please log in again.');
+      return;
+    }
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+    clearError();
+    lastPingTime = new Date();
+    updateCoords(lat, lon, accuracy);
+  } catch (err) {
+    showError('Could not send location: ' + err.message);
+  }
+}
+
+// ── CONFIRM MAP ───────────────────────────────────────────
+let confirmLeaflet   = null;   // Leaflet map instance
+let confirmMarker    = null;   // draggable pin
+let confirmCircle    = null;   // accuracy radius ring
+let pendingPing      = null;   // { busNumber, heading, speed } waiting for confirmation
+
+function showConfirmMap(busNumber, lat, lon, accuracy, heading, speed) {
+  pendingPing = { busNumber, heading, speed };
+
+  const overlay  = document.getElementById('confirmOverlay');
+  const subEl    = document.getElementById('confirmSub');
+  const accM     = accuracy ? Math.round(accuracy) : null;
+  const accText  = accM ? ` (GPS ±${accM}m)` : '';
+  const poor     = accM && accM > 150;
+  subEl.textContent = poor
+    ? `Weak signal${accText} — drag pin to your exact location`
+    : `Drag pin to adjust if needed${accText}`;
+
+  overlay.classList.add('show');
+
+  // Init Leaflet once, reuse on subsequent opens
+  if (!confirmLeaflet) {
+    confirmLeaflet = L.map('confirmMap', { zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap',
+      maxZoom: 19,
+    }).addTo(confirmLeaflet);
+
+    // Custom purple pin marker
+    const pinIcon = L.divIcon({
+      className: '',
+      html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;
+               background:#462770;border:3px solid #fff;
+               box-shadow:0 2px 6px rgba(0,0,0,0.4);
+               transform:rotate(-45deg);margin-top:-14px;margin-left:-14px;"></div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+
+    confirmMarker = L.marker([lat, lon], { icon: pinIcon, draggable: true }).addTo(confirmLeaflet);
+    confirmCircle = L.circle([lat, lon], {
+      radius: accuracy || 50,
+      color: '#462770', fillColor: '#462770', fillOpacity: 0.08, weight: 1.5,
+    }).addTo(confirmLeaflet);
+
+    // Tap-to-move: tapping map re-centers pin there
+    confirmLeaflet.on('click', e => {
+      confirmMarker.setLatLng(e.latlng);
+      confirmCircle.setLatLng(e.latlng);
+    });
+  } else {
+    confirmMarker.setLatLng([lat, lon]);
+    confirmCircle.setLatLng([lat, lon]);
+    confirmCircle.setRadius(accuracy || 50);
+  }
+
+  confirmLeaflet.setView([lat, lon], 17);
+
+  // Leaflet needs a size invalidation after the overlay becomes visible
+  setTimeout(() => confirmLeaflet.invalidateSize(), 50);
+}
+
+function cancelConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  pendingPing = null;
+  setLoading(false);
+}
+
+async function confirmAndSend() {
+  if (!pendingPing) return;
+  const { busNumber, heading, speed } = pendingPing;
+  const { lat, lng } = confirmMarker.getLatLng();
+  // Use 0 as accuracy sentinel to indicate manually confirmed location
+  const accuracy = 0;
+
+  document.getElementById('confirmOverlay').classList.remove('show');
+  pendingPing = null;
+
+  await sendLocation(busNumber, lat, lng, accuracy, heading, speed);
+  setLoading(false);
+}
+
+// ── SESSION CONTROL ───────────────────────────────────────
+async function startSession() {
+  const busNumber = busSelect.value;
+  if (!busNumber) {
+    showError('Please select your bus first.');
+    return;
+  }
+
+  // Request permission explicitly before starting
+  if (!navigator.geolocation) {
+    showError('Geolocation not supported on this device.');
+    return;
+  }
+
+  // Start the watcher first so the receiver warms up while we do the first ping
+  startGPSWatch();
+
+  setLoading(true);
+  try {
+    await pingGPS(true);  // Share immediately on start (auto-send)
+  } finally {
+    setLoading(false);
+  }
+
+  sessionActive = true;
+  sessionEnd    = new Date(Date.now() + 90 * 60 * 1000);
+
+  // Ping every 3 minutes — auto-send (no confirm map for routine pings)
+  intervalId = setInterval(() => pingGPS(true), 3 * 60 * 1000);
+
+  // Countdown timer
+  countdownId = setInterval(updateCountdown, 1000);
+
+  // Auto-stop when session expires
+  setTimeout(stopSession, 90 * 60 * 1000);
+
+  setActiveUI();
+  busSelect.disabled = true;
+  headerSub.textContent = `Sharing location for Bus ${busNumber}`;
+}
+
+async function shareNow() {
+  if (!busSelect.value) {
+    showError('Please select your bus first.');
+    return;
+  }
+  setLoading(true);
+  // false = manual share, always shows confirm map before sending
+  await pingGPS(false);
+  // loading cleared by confirmAndSend / cancelConfirm after map interaction
+}
+
+function stopSession() {
+  sessionActive = false;
+  sessionEnd    = null;
+  clearInterval(intervalId);
+  clearInterval(countdownId);
+  intervalId  = null;
+  countdownId = null;
+  lastCoords  = null;
+  lastPingTime = null;
+  stopGPSWatch();
+
+  setIdleUI();
+  if (!session) busSelect.disabled = false;
+  headerSub.textContent = session
+    ? `${session.staffName} · Bus ${session.busNumber}`
+    : 'Enter your PIN to begin';
+}
+
+// ── UI HELPERS ────────────────────────────────────────────
+function setActiveUI() {
+  statusCard.className = 'status-card active';
+  pulseDot.className   = 'pulse-dot green';
+  statusLabel.textContent = 'Sharing Location';
+  statusDetail.textContent = `Bus ${busSelect.value} · updates every 3 min`;
+  countdownWrap.style.display = 'block';
+  updateCountdown();
+
+  btnStart.disabled = true;
+  btnNow.disabled   = false;
+  btnStop.disabled  = false;
+}
+
+function setIdleUI() {
+  statusCard.className = 'status-card idle';
+  pulseDot.className   = 'pulse-dot';
+  statusLabel.textContent  = 'Not Sharing';
+  statusDetail.textContent = 'Tap Start Sharing to begin';
+  countdownWrap.style.display = 'none';
+  coordsDisplay.classList.add('hidden');
+  coordsDisplay.textContent = '';
+
+  btnStart.disabled = false;
+  btnNow.disabled   = false;
+  btnStop.disabled  = true;
+}
+
+function setLoading(on) {
+  btnStart.disabled = on;
+  btnNow.disabled   = on;
+  btnStop.disabled  = on || !sessionActive;
+}
+
+function updateCoords(lat, lon, accuracy) {
+  const accM = (accuracy != null && accuracy > 0) ? Math.round(accuracy) : null;
+  const manual = accuracy === 0;
+  const accLabel = manual      ? ' ✓ Manually confirmed' :
+                   !accM       ? '' :
+                   accM <= 20  ? ` ±${accM}m ✓ Good` :
+                   accM <= 150 ? ` ±${accM}m ~ OK` :
+                                 ` ±${accM}m ✗ Poor`;
+  const accClass = manual      ? 'acc-good' :
+                   !accM       ? '' :
+                   accM <= 20  ? 'acc-good' :
+                   accM <= 150 ? 'acc-ok' :
+                                 'acc-poor';
+  coordsDisplay.textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}${accLabel}`;
+  coordsDisplay.className = `coords ${accClass}`;
+  coordsDisplay.classList.remove('hidden');
+  statusDetail.textContent = `Bus ${busSelect.value} · Last: ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+}
+
+function updateCountdown() {
+  if (!sessionEnd) return;
+  const remaining = Math.max(0, sessionEnd - Date.now());
+  const h = Math.floor(remaining / 3600000);
+  const m = Math.floor((remaining % 3600000) / 60000);
+  const s = Math.floor((remaining % 60000) / 1000);
+  countdownEl.textContent = `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+  const minLeft = remaining / 60000;
+  countdownEl.className = minLeft < 5 ? 'countdown urgent' : minLeft < 15 ? 'countdown warning' : 'countdown';
+
+  if (remaining === 0) {
+    countdownEl.textContent = '0:00:00';
+    statusDetail.textContent = 'Session ended';
+  }
+}
+
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.classList.remove('hidden');
+  statusCard.className = 'status-card error';
+  pulseDot.className   = 'pulse-dot red';
+}
+
+function clearError() {
+  errorMsg.textContent = '';
+  errorMsg.classList.add('hidden');
+  if (sessionActive) statusCard.className = 'status-card active';
+}
+
+function geoErrorMessage(err) {
+  switch(err.code) {
+    case 1: return 'Location permission denied. Please enable location access in your browser settings.';
+    case 2: return 'Location unavailable. Check that GPS is enabled on this device.';
+    case 3: return 'Location request timed out. Try again.';
+    default: return 'Location error: ' + err.message;
+  }
+}
+
+// ── GAMES ─────────────────────────────────────────────────
+let API_KEY        = window.API_KEY || '';
+let GAMES_API_URL  = '';
+
+const _origFetch = window.fetch.bind(window);
+window.fetch = async function(url, opts) {
+  const resp = await _origFetch(url, opts);
+  if (resp.status !== 401 || typeof url !== 'string' || !url.startsWith('/api/') || url.startsWith('/api/client-config')) return resp;
+  await loadConfig();
+  return _origFetch(url, { ...opts, headers: { ...(opts?.headers || {}), 'x-api-key': API_KEY } });
+};
+let bgCurrentQs    = [];
+let bgGameWasActive = false;
+let bgGamesPollTimer = null;
+
+async function loadConfig() {
+  try {
+    const res = await fetch('/api/client-config?scope=gps');
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (cfg.token)       API_KEY       = cfg.token;
+    if (cfg.gamesApiUrl) GAMES_API_URL = cfg.gamesApiUrl;
+  } catch(e) { /* silent */ }
+}
+
+function gamesPost(body) {
+  return fetch('/api/games/proxy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+    body: JSON.stringify(body),
+  });
+}
+
+function gamesGet(params) {
+  const qs = new URLSearchParams(params).toString();
+  return fetch(`/api/games/proxy?${qs}`, { headers: { 'x-api-key': API_KEY } });
+}
+
+async function checkGamesStatus() {
+  if (!GAMES_API_URL) return;
+  try {
+    const resp = await gamesPost({ action: 'gameStatus' });
+    const data = await resp.json();
+    const bar  = document.getElementById('gamesLiveBar');
+    if (!bar) return;
+    if (data.active) {
+      bar.classList.add('visible');
+      if (!bgGameWasActive) {
+        bgGameWasActive = true;
+        const busNum = busSelect.value;
+        if (busNum) {
+          fetch('/api/games/checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+            body: JSON.stringify({ busNumber: busNum }),
+          }).catch(() => {});
+        }
+      }
+    } else {
+      bar.classList.remove('visible');
+      bgGameWasActive = false;
+    }
+  } catch(e) { /* silent */ }
+}
+
+function startGamesPoll() {
+  const h = new Date().getHours();
+  if (h < 8 || h >= 17) return;
+  bgGamesPollTimer = setInterval(checkGamesStatus, 20 * 1000);
+  checkGamesStatus();
+}
+
+(function initGamesPoll() {
+  const now = new Date(); const h = now.getHours();
+  if (h >= 8 && h < 17) {
+    loadConfig().then(() => { checkGamesStatus(); startGamesPoll(); });
+  } else {
+    const next8 = new Date(now); next8.setHours(8,0,0,0);
+    if (next8 <= now) next8.setDate(next8.getDate() + 1);
+    setTimeout(() => loadConfig().then(() => { checkGamesStatus(); startGamesPoll(); }), next8 - now);
+  }
+})();
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openBgModal() {
+  document.getElementById('bgOverlay').classList.add('open');
+  document.getElementById('bgModalFooter').style.display = 'none';
+  loadBgQuestions();
+}
+
+function closeBgModal(e) {
+  if (e.target === document.getElementById('bgOverlay')) closeBgModalDirect();
+}
+
+function closeBgModalDirect() {
+  document.getElementById('bgOverlay').classList.remove('open');
+}
+
+async function loadBgQuestions() {
+  document.getElementById('bgModalBody').innerHTML = '<div class="bg-loading">Loading questions…</div>';
+  try {
+    const d = new Date();
+    const dateStr = `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}-${d.getFullYear()}`;
+    const resp = await gamesGet({ action: 'getQuestions', date: dateStr });
+    const data = await resp.json();
+    if (!data.available) {
+      document.getElementById('bgModalBody').innerHTML = '<div class="bg-loading">No questions loaded for today yet.</div>';
+      return;
+    }
+    bgCurrentQs = data.questions;
+    renderBgForm(data.questions);
+    document.getElementById('bgModalFooter').style.display = 'block';
+  } catch(e) {
+    document.getElementById('bgModalBody').innerHTML = `<div class="bg-loading">Error: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderBgForm(questions) {
+  const qHtml = questions.map((q, i) => {
+    const isMC = q.questionType === 'MC';
+    const opts = isMC ? ['A','B','C','D'].filter(l => q[`option${l}`]).map(l => `
+      <label class="bg-option">
+        <input type="radio" name="bg-q-${i}" value="${l}" />
+        <span><strong>${l}.</strong> ${escHtml(q[`option${l}`])}</span>
+      </label>`).join('') : '';
+    return `
+      <div class="bg-question">
+        <div class="bg-q-label">
+          <span class="bg-q-num">Q${q.questionNumber}</span>
+          ${escHtml(q.questionText)}
+          <span style="font-size:11px;color:#7A7268;margin-left:5px;">(${q.pointValue} pts)</span>
+        </div>
+        ${isMC ? opts : `<textarea class="bg-free-input" rows="2" id="free-${i}" placeholder="Type your answer…"></textarea>`}
+      </div>`;
+  }).join('');
+  document.getElementById('bgModalBody').innerHTML = qHtml;
+}
+
+async function submitBgAnswers() {
+  const busNumber = busSelect.value;
+  if (!busNumber) { alert('Please select your bus number first.'); return; }
+  const answers = bgCurrentQs.map((q, i) => {
+    const isMC = q.questionType === 'MC';
+    const sel  = isMC ? document.querySelector(`input[name="bg-q-${i}"]:checked`) : null;
+    return {
+      questionNumber: q.questionNumber,
+      questionText:   q.questionText,
+      questionType:   q.questionType,
+      pointValue:     q.pointValue,
+      correctAnswer:  q.correctAnswer,
+      answerSubmitted: isMC ? (sel ? sel.value : '') : (document.getElementById(`free-${i}`)?.value || ''),
+    };
+  });
+  const btn = document.getElementById('bgSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+  try {
+    const resp = await gamesPost({ action: 'submitAnswers', busNumber, ageGroup: '', source: 'GPS-PWA', answers });
+    const data = await resp.json();
+    renderBgResult(data);
+    document.getElementById('bgModalFooter').style.display = 'none';
+  } catch(e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Submit Answers'; }
+    alert('Submission failed: ' + e.message);
+  }
+}
+
+async function renderBgResult(data) {
+  if (!data.success && data.reason === 'already_submitted') {
+    document.getElementById('bgModalBody').innerHTML = `
+      <div class="bg-dup-notice">⚠️ Your bus already played today! Only the first submission counts.</div>
+      <div class="bg-sb-title">Current Scoreboard</div>
+      <div id="bgResultSb"><div class="bg-loading">Loading…</div></div>`;
+    loadBgScoreboard(); return;
+  }
+  document.getElementById('bgModalBody').innerHTML = `
+    <div class="bg-result-title">🎉 Submitted!</div>
+    <div class="bg-pts-row"><span>MC Correct</span><span>${data.mcCorrect || 0} ✓</span></div>
+    <div class="bg-pts-row"><span>MC Wrong</span><span>${data.mcWrong || 0} ✗</span></div>
+    ${data.freeCount ? `<div class="bg-pts-row"><span>Free-text</span><span>${data.freeCount} pending review</span></div>` : ''}
+    <div class="bg-pts-row"><span>Participation Bonus</span><span>+${data.participationBonus || 0}</span></div>
+    ${data.speedBonus ? `<div class="bg-pts-row"><span>⚡ Speed Bonus!</span><span>+${data.speedBonus}</span></div>` : ''}
+    <div class="bg-pts-total"><span>Total Earned</span><span>+${data.pointsEarned} pts</span></div>
+    <div class="bg-sb-title">Scoreboard</div>
+    <div id="bgResultSb"><div class="bg-loading">Loading…</div></div>`;
+  loadBgScoreboard();
+}
+
+async function loadBgScoreboard() {
+  try {
+    const resp = await gamesGet({ action: 'getScoreboard' });
+    const rows = await resp.json();
+    if (!Array.isArray(rows)) return;
+    const medals = ['🥇','🥈','🥉'];
+    document.getElementById('bgResultSb').innerHTML = `
+      <table class="bg-sb-table">
+        <thead><tr><th>#</th><th>Bus</th><th>Points</th><th>Streak</th></tr></thead>
+        <tbody>${rows.slice(0,10).map((r,i) => `
+          <tr class="${i<3?`rk${i+1}`:''}">
+            <td>${i<3?medals[i]:i+1}</td>
+            <td><strong>${escHtml(r.busNumber)}</strong></td>
+            <td><strong>${r.totalPoints}</strong></td>
+            <td>${r.currentStreak>1?`🔥${r.currentStreak}`:r.currentStreak}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) { /* silent */ }
+}
+
+restoreSession();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/gps-pwa/sw.js').catch(err => console.warn('SW reg failed:', err));
+}
+</script>
+</body>
+</html>

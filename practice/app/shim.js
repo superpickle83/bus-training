@@ -33,7 +33,11 @@
   for (const name of ['localStorage', 'sessionStorage']) {
     try { Object.defineProperty(window, name, { value: memStore(), configurable: true }); } catch (e) { tell('error', { msg: 'storage shim failed: ' + name }); }
   }
-  if (P.session) {
+  const GPS_APP = P.app === 'gps';
+  if (P.session && GPS_APP) {
+    window.localStorage.setItem('dkGpsSession', JSON.stringify({ busNumber: BUS, staffName: 'Practice Counselor', role: 'Counselor',
+      staffPhone: '', token: 'practice-gps', date: new Date().toISOString().slice(0, 10) }));
+  } else if (P.session) {
     window.localStorage.setItem('dkSession', JSON.stringify({
       busNumber: BUS, staffName: 'Practice Counselor', role: 'Counselor', isAdmin: false,
       loginTime: new Date().toISOString(), loginExpiry: Date.now() + 864e5, token: 'practice' }));
@@ -61,6 +65,22 @@
   // The runner calls this to simulate a "Location Requested" notification tap.
   window.__practiceLocationRequest = () => swListeners.forEach(fn => fn({ data: { type: 'trigger-gps-share' } }));
 
+  // ── Map: Leaflet comes from a local copy; its tiles are drawn here instead of fetched from a map server ──
+  let realL;
+  Object.defineProperty(window, 'L', { configurable: true, get: () => realL, set: v => {
+    realL = v;
+    if (!v || !v.GridLayer) return;
+    const Paper = v.GridLayer.extend({ createTile: function (c) {
+      const t = document.createElement('canvas'); t.width = t.height = 256;
+      const g = t.getContext('2d'); g.fillStyle = '#F2EFE6'; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#FFFFFF'; g.lineWidth = 14;
+      const off = ((c.x * 37 + c.y * 11) % 5) * 20;   // simple street grid, steady between tiles
+      g.beginPath(); g.moveTo(0, 60 + off); g.lineTo(256, 60 + off); g.moveTo(90 + off, 0); g.lineTo(90 + off, 256); g.stroke();
+      g.fillStyle = '#DCEBD3'; g.fillRect(150 - off / 2, 120, 70, 70);
+      return t; } });
+    v.tileLayer = () => new Paper({ attribution: 'Practice map' });
+  } });
+
   // ── Links that would leave the app: show a practice note instead ──
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href]');
@@ -70,6 +90,11 @@
       e.preventDefault(); e.stopPropagation();
       tell('link', { href, text: (a.textContent || '').trim().slice(0, 60) });
     }
+  }, true);
+  // Ending a Share My Location session makes no server call, so watch the End Session button.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#btnStop');
+    if (b && !b.disabled) setTimeout(() => tell('gps:end', {}), 0);
   }, true);
   window.open = (url) => { tell('link', { href: String(url || '') }); return null; };
 
@@ -86,6 +111,15 @@
     fam(7, 'Mark Novak',   ['Lily Novak'],            'Willow St & Park Pl'),
     fam(8, 'Luis Torres',  ['Maya Torres'],           'Willow St & Park Pl'),
   ];
+  const MULTI = {
+    '70': { stops: ['Newport', 'Hamilton Park', 'PS16'], messages: [
+      { id: 'hoboken',  label: 'Entered Hoboken',          message: 'Bus 70 has entered Hoboken!',            stops: ['Newport', 'Hamilton Park', 'PS16'] },
+      { id: 'newport',  label: 'Approaching Newport',      message: 'Bus 70 is approaching Newport',          stops: ['Newport', 'Hamilton Park', 'PS16'] },
+      { id: 'hamilton', label: 'Heading to Hamilton Park', message: 'Bus 70 is heading to Hamilton Park',     stops: ['Hamilton Park', 'PS16'] },
+      { id: 'ps16',     label: 'Heading to PS16',          message: 'Bus 70 is heading to PS16!',             stops: ['PS16'] } ] },
+  };
+  const ms = MULTI[BUS];
+  if (ms) FAMILIES.forEach((f, i) => { f.busStop = ms.stops[i % ms.stops.length]; });
   const threads = { attendance: [], staff: [] };
   (P.seed || []).forEach(s => {
     if (s.thread === 'attendance') threads.attendance.push({ dir: 'in', body: s.body, time: s.time || clockStr(), read: false, sender: 'Attendance' });
@@ -119,10 +153,11 @@
       messages: threads.attendance.slice(), unread: threads.attendance.filter(m => !m.read).length,
       attendanceCode: null, attendanceSessions: null, childAttendance: [] });
     return {
-      busName: 'Bus ' + BUS, busNumber: BUS, busGroup: 'BERGEN',
+      busName: 'Bus ' + BUS, busNumber: BUS, busGroup: ms ? 'MULTI_STOP' : 'BERGEN',
       session: '1st Session · Practice', weekNumber: 2,
-      preparedMessages: { type: 'individual', message: localMsg(), label: isAM() ? 'On my way (5 min)' : 'Heading back (5 min)', variantNote: 'Practice' },
-      stops: null, contacts: [...pinned, ...list], demoMode: false, demoTypeConfigs: null,
+      preparedMessages: ms ? { type: 'multistop', locationMessages: ms.messages, stops: ms.stops }
+        : { type: 'individual', message: localMsg(), label: isAM() ? 'On my way (5 min)' : 'Heading back (5 min)', variantNote: 'Practice' },
+      stops: ms ? ms.stops : null, contacts: [...pinned, ...list], demoMode: false, demoTypeConfigs: null,
     };
   }
   const localMsg = () => isAM()
@@ -236,9 +271,11 @@
       }
       if (path === '/api/broadcast') {
         if (!body.body) return json({ error: 'Missing fields' }, 400);
-        FAMILIES.forEach(f => f.messages.push({ dir: 'out', body: String(body.body), time: clockStr(), read: true, sender: 'Counselor (broadcast)' }));
-        tell('broadcast', { body: String(body.body), sent: FAMILIES.length });
-        return json({ success: true, sent: FAMILIES.length, errors: [] });
+        const stops = Array.isArray(body.stops) ? body.stops.map(String) : null;
+        const to = stops ? FAMILIES.filter(f => stops.includes(f.busStop)) : FAMILIES;
+        to.forEach(f => f.messages.push({ dir: 'out', body: String(body.body), time: clockStr(), read: true, sender: 'Counselor (broadcast)' }));
+        tell('broadcast', { body: String(body.body), sent: to.length, stops: stops ? stops.slice().sort().join('|') : '' });
+        return json({ success: true, sent: to.length, errors: [] });
       }
       if (path === '/api/bus/all-done') {
         if (new Date().getHours() < 12) { tell('alldone', { ok: false, early: true }); return json({ error: 'All Done is for the afternoon drop-off — available after 12 PM.' }, 400); }
@@ -246,7 +283,26 @@
         window.__allDone = clockStr(); tell('alldone', { ok: true });
         return json({ success: true, alreadyDone: false, time: window.__allDone });
       }
-      if (path === '/api/gps/ping') { tell('gps', { lat: body.lat, lon: body.lon }); return json({ success: true }); }
+      const loc = /^\/api\/bus\/([^/]+)\/location$/.exec(path);
+      if (loc) {
+        const m = ms && ms.messages.find(x => x.id === body.messageId);
+        if (!m || loc[1] !== BUS) return json({ error: 'Unknown message ID' }, 400);
+        const to = FAMILIES.filter(f => m.stops.includes(f.busStop));
+        to.forEach(f => f.messages.push({ dir: 'out', body: m.message, time: clockStr(), read: true, sender: 'Counselor' }));
+        tell('location', { id: m.id, sent: to.length });
+        return json({ success: true, sent: to.length, message: m.message, stops: m.stops, errors: [] });
+      }
+      if (path === '/api/gps/token') {
+        const pin = String(body.pin || '');
+        const ok = pin === (P.pin || '1234' + BUS.padStart(2, '0'));
+        tell('login', { ok, app: 'gps' });
+        if (!ok) return json({ error: 'PIN not recognized' }, 401);
+        return json({ token: 'practice-gps', session: { busNumber: BUS, staffName: 'Practice Counselor', staffPhone: '', role: 'Counselor', isAdmin: false, loginTime: new Date().toISOString(), token: 'practice-gps' } });
+      }
+      if (path === '/api/gps/ping') {
+        tell('gps', { lat: body.lat, lon: body.lon, manual: Number(body.accuracy) === 0, app: GPS_APP ? 'gps' : 'bus' });
+        return json({ success: true });
+      }
       if (path === '/api/subscribe') return json({ success: true });
       if (path === '/api/award') return json({ award: null });
       if (path === '/api/games/checkin') return json({ ok: true });

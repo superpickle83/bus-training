@@ -551,7 +551,7 @@
     mods.slice(0, count).forEach(m => m.steps.forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-20T12:00:00Z' })));
     if (PREVIEW === 'mid') progress.push({ moduleId: mods[count].id, step: mods[count].steps[0], status: 'done', completedAt: '2027-05-21T12:00:00Z' });
     // Preview shortcut to a module's practice: ?preview=0&jump=do#/m/<module> (media + check marked done everywhere).
-    if (params.get('jump') === 'do') mods.forEach(m => m.steps.filter(s => s !== 'do').forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-21T12:00:00Z' })));
+    if (params.get('jump') === 'do') modulesFor(path).forEach(m => m.steps.filter(s => s !== 'do').forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-21T12:00:00Z' })));
     return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, bus: '7', progress, dueDate: '2027-06-19', surveySubmitted: false,
       whatsnew: [{ item: '"All Done" button', description: 'Tap it after the last drop-off.', moduleId: 'p2-alldone' },
                  { item: 'Staff absence procedure', description: 'Form always; under 24 hours also call or text.', moduleId: 'p1-welcome' },

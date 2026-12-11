@@ -1,22 +1,27 @@
-// Practice bus app runner. Loads the real Bus Comms counselor app (practice/app/bus/index.html, an
-// unedited copy) into a same-site frame, with practice/app/shim.js running first. The copy on disk
-// is never changed; only the in-memory page text gets the shim and three path fixes at load time.
+// Practice bus app runner. Loads the real Bus Comms counselor app (practice/app/bus/index.html) or the
+// Share My Location app (practice/app/gps/index.html), unedited copies, into a same-site frame with
+// practice/app/shim.js running first. The copies on disk are never changed; only the in-memory page text
+// gets the shim and a few path fixes at load time (local Leaflet instead of unpkg, local icons).
 // Used by player.js (drill type 'app'). Events from the shim arrive as postMessage { dkPractice }.
 (function () {
   'use strict';
   const here = new URL('practice/app/', document.baseURI).href;
-  let appText = null, shimText = null;
-  const load = () => Promise.all([
-    appText || fetch(here + 'bus/index.html', { cache: 'no-cache' }).then(r => r.text()).then(t => (appText = t)),
+  // Two apps: 'bus' = Bus Comms counselor app (practice/app/bus/), 'gps' = Share My Location (practice/app/gps/).
+  const appText = {}; let shimText = null;
+  const load = app => Promise.all([
+    appText[app] || fetch(here + app + '/index.html', { cache: 'no-cache' }).then(r => r.text()).then(t => (appText[app] = t)),
     shimText || fetch(here + 'shim.js', { cache: 'no-cache' }).then(r => r.text()).then(t => (shimText = t)),
   ]);
 
   // Root-absolute paths in the app point at the live server; in practice they point at the local copy.
   function pageFor(cfg) {
     const conf = JSON.stringify(cfg).replace(/</g, '\\u003c');
-    const head = `<base href="${here}bus/"><script>window.__PRACTICE=${conf};</script><script>${shimText}\n</script>`;
-    return appText
+    const head = `<base href="${here}${cfg.app}/"><script>window.__PRACTICE=${conf};</script><script>${shimText}\n</script>`;
+    return appText[cfg.app]
       .replace('<head>', '<head>' + head)
+      .replace('href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"', 'href="../vendor/leaflet/leaflet.css"')
+      .replace('src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"', 'src="../vendor/leaflet/leaflet.js"')
+      .replace(/href="\/gps-pwa\/(manifest\.json|icon-192\.png)"/g, 'href="icon.svg"')
       .replace("const WHATIF_JS = '/whatif.js", "const WHATIF_JS = 'whatif.js")
       .replace(/href="\/(manifest\.json|icon-192\.png)"/g, 'href="icon.svg"')
       .replace(/src="https:\/\/typewriter\.imgix\.net\/[^"]*"/, 'src="icon.svg"');
@@ -24,12 +29,13 @@
 
   // start(host, task, onEvent) → { stop, frame, win() }
   async function start(host, task, onEvent) {
-    await load();
+    const app = (task.setup && task.setup.app) || 'bus';
+    await load(app);
     const frame = document.createElement('iframe');
     frame.className = 'pbframe';
     frame.title = 'Practice Bus Comms app';
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals');
-    const cfg = Object.assign({ bus: '21', session: true, whatifCards: here + '../whatif-cards.json' }, task.setup || {});
+    const cfg = Object.assign({ app, bus: '21', session: true, whatifCards: here + '../whatif-cards.json' }, task.setup || {});
     const onMsg = e => {
       if (e.source !== frame.contentWindow || !e.data || !e.data.dkPractice) return;
       onEvent(e.data.type, e.data.data || {});
@@ -39,7 +45,7 @@
     frame.addEventListener('load', () => {
       const w = frame.contentWindow;
       // Personal-link sign-in screen (/bus/21) for the sign-in task.
-      if (!cfg.session && w && typeof w.showDirectPinScreen === 'function') w.showDirectPinScreen(cfg.bus);
+      if (app === 'bus' && !cfg.session && w && typeof w.showDirectPinScreen === 'function') w.showDirectPinScreen(cfg.bus);
       onEvent('ready', {});
     }, { once: true });
     host.append(frame);

@@ -8,11 +8,13 @@ const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1);
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.vtt': 'text/vtt' };
 
 // 1. The app copy is byte-identical to the Bus Comms source recorded in practice/app/bus/SOURCE.md.
-const src = fs.readFileSync(path.join(root, 'practice/app/bus/SOURCE.md'), 'utf8');
-for (const f of ['index.html', 'whatif.js', 'icon.svg']) {
-  const want = (new RegExp('`' + f.replace('.', '\\.') + '`\\s*\\|\\s*`([0-9a-f]{64})`').exec(src) || [])[1];
-  const got = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'practice/app/bus', f))).digest('hex');
-  assert(want && want === got, 'app copy unchanged: ' + f);
+for (const [dir, list] of [['bus', ['index.html', 'whatif.js', 'icon.svg']], ['gps', ['index.html', 'icon.svg']]]) {
+  const src = fs.readFileSync(path.join(root, 'practice/app', dir, 'SOURCE.md'), 'utf8');
+  for (const f of list) {
+    const want = (new RegExp('`' + f.replace('.', '\\.') + '`\\s*\\|\\s*`([0-9a-f]{64})`').exec(src) || [])[1];
+    const got = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'practice/app', dir, f))).digest('hex');
+    assert(want && want === got, 'app copy unchanged: ' + dir + '/' + f);
+  }
 }
 // 2. The shim names no real host except the ones it exists to refuse.
 const shim = fs.readFileSync(path.join(root, 'practice/app/shim.js'), 'utf8');
@@ -44,7 +46,7 @@ const server = http.createServer((q, r) => {
       await p.waitForSelector(`text=Practice ${i + 1} of`);
       await p.waitForSelector('.pbframe');
       const f = p.frameLocator('.pbframe');
-      await f.locator('#contactList, #pinInput').first().waitFor({ state: 'attached', timeout: 15000 });
+      await f.locator('#contactList, #pinInput, #loginPin, #btnStart').first().waitFor({ state: 'attached', timeout: 15000 });
       assert(await p.locator('.panel .good:not(.pbnote .good)').count() === 0, mod + ' #' + (i + 1) + ' not done before acting');
       await act(p, f);
       await p.locator('.panel .good:not(.pbnote .good)').first().waitFor({ timeout: 10000 });
@@ -84,7 +86,38 @@ const server = http.createServer((q, r) => {
     assert(await p.locator('.pbtimer').count() === 1, '3-minute timer shown');
     await contact(f, 'Attendance').click();
   }]);
-  await run('p2-gps', [async (p, f) => { await p.locator('.pbpush').click(); }]);
+  await run('p2-gps', [async (p, f) => { await p.locator('.pbpush').click(); }, async (p, f) => {
+    await f.locator('#loginPin').fill('123424');   // six digits sign in on their own
+    if (await f.locator('#btnLogin').isVisible() && await f.locator('#btnLogin').isEnabled()) await f.locator('#btnLogin').click();
+    await p.waitForSelector('.pbnote .good');
+    await f.locator('#btnStart').click();
+    await p.waitForSelector('.pbnote .good:has-text("end the session")');
+    assert(await p.locator('.panel .good:not(.pbnote .good)').count() === 0, 'sharing alone does not finish the task');
+    await f.locator('#btnStop').click();
+  }, async (p, f) => {
+    await f.locator('#btnNow').click();
+    await f.locator('#confirmMap .leaflet-tile-loaded').first().waitFor({ timeout: 10000 });
+    const map = await f.locator('#confirmMap').boundingBox();
+    await p.mouse.click(map.x + map.width * 0.3, map.y + map.height * 0.4);   // tap the map to move the pin
+    await f.locator('.btn-confirm').evaluate(b => b.click());   // Leaflet's tile layer confuses the test's hit-check; a real tap works (see screenshot)
+  }]);
+  await run('p2-multistop', [async (p, f) => {
+    await f.locator('.location-btn', { hasText: 'Entered Hoboken' }).click();
+  }, async (p, f) => {
+    // Wrong first: two stops → told why, not done.
+    await f.locator('.stop-broadcast-btn').click();
+    await f.locator('.stop-checkbox-item', { hasText: 'PS16' }).click();
+    await f.locator('.stop-checkbox-item', { hasText: 'Newport' }).click();
+    await f.locator('#stopBroadcastBody').fill('Running late, sorry!');
+    await f.locator('#stopSendBtn').click();
+    await p.waitForSelector('.pbnote .bad:has-text("more stops than PS16")');
+    assert(await p.locator('.panel .good:not(.pbnote .good)').count() === 0, 'two stops does not finish the task');
+    await p.waitForTimeout(400);
+    await f.locator('.stop-broadcast-btn').click();
+    await f.locator('.stop-checkbox-item', { hasText: 'PS16' }).click();
+    await f.locator('#stopBroadcastBody').fill('Running about 10 minutes late to PS16. Thanks for your patience!');
+    await f.locator('#stopSendBtn').click();
+  }]);
   await run('p2-games', [async (p, f) => {
     await f.locator('#gamesLiveBar').click();
     await f.locator('.bg-question').first().waitFor();

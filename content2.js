@@ -428,6 +428,15 @@
       prompt: 'Dispatch can’t see your bus on the map. Answer the location request.',
       hint: 'Tap the dark “Location Requested” notification above the app.',
       goal: [{ event: 'gps' }], why: 'Your location went to dispatch. Answer these right away so camp can find your bus.' },
+    { type: 'app', id: 'a-gps-share', title: 'Share My Location for the whole run', setup: { app: 'gps', bus: '24', session: false, clock: '2027-07-07T07:40:00' },
+      prompt: 'Bus 24 has no GPS tracker, so your phone shares the location. Sign in to Share My Location (your cell ends in 1234), start sharing, then end the session when you get to camp.',
+      hint: 'Your GPS PIN is the last 4 of your cell + your bus: 1234 + 24. Tap Start Sharing — 90 Min. When you arrive, tap End Session.',
+      goal: [{ event: 'login', ok: true, say: 'You’re in. Now start sharing.' }, { event: 'gps', app: 'gps', say: 'You’re sharing! Pretend you just pulled into camp: end the session.' }, { event: 'gps:end' }],
+      why: 'Start Sharing sends your spot every 3 minutes for 90 minutes. End it when the run is over.' },
+    { type: 'app', id: 'a-gps-now', title: 'Share your exact spot', setup: { app: 'gps', bus: '24', clock: '2027-07-07T16:20:00' },
+      prompt: 'Your bus broke down on the way home. Dispatch needs your exact spot right now. Use Share Now, move the pin to where the bus is, and send it.',
+      hint: 'Tap Share Now. On the map, drag the purple pin (or tap where the bus is), then tap Send This Location.',
+      goal: [{ event: 'gps', manual: true }], why: 'Dispatch has your exact spot. Use Share Now any time camp needs to find you fast.' },
   ] };
 
   C['p2-games'] = { video: 'videos/p2-games', checks: [
@@ -530,5 +539,14 @@
       o('A', 'No. They go out automatically.'),
       o('B', 'Yes, every time.', 'They’re automatic.')],
       'A', 'Those updates go out automatically. You don’t need to send them.'),
+  ], practice: [
+    { type: 'app', id: 'a-ms-location', title: 'Tell families where Bus 70 is', setup: { bus: '70', clock: '2027-07-07T16:25:00' },
+      prompt: 'You’re Bus 70 heading home. You just drove into Hoboken. Let every family know with one tap.',
+      hint: 'Tap the 📍 Entered Hoboken button at the top of your contact list.',
+      goal: [{ event: 'location', id: 'hoboken', miss: 'That was a different 📍 button. You just entered Hoboken.' }], why: 'One tap told all three stops. The 📍 buttons send a ready-made message to the stops still ahead.' },
+    { type: 'app', id: 'a-ms-stop', title: 'Message one stop', setup: { bus: '70', clock: '2027-07-07T16:35:00' },
+      prompt: 'You’ll be about 10 minutes late to PS16 only. Text just the PS16 families.',
+      hint: 'Tap 🚏 Message by Stop, check PS16 only, type your message, then Send.',
+      goal: [{ event: 'broadcast', stops: 'PS16', miss: 'That went to more stops than PS16. Check only PS16 and send again.' }], why: 'Only the PS16 families got it. Message by Stop keeps the other stops from getting news that isn’t theirs.' },
   ] };
 })();

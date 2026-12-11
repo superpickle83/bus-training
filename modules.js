@@ -17,7 +17,7 @@ window.TRAIN_MODULES = [
   { id: 'p2-alldone',    part: 2, title: '"All Done" checkout',                      steps: ['watch', 'check', 'do'], minutes: 5, testOut: false, isNew: true },
   { id: 'p2-whatif',     part: 2, title: '"What if..?" help tool',                   steps: ['watch', 'check', 'do'], minutes: 6, testOut: false, isNew: true },
   { id: 'p2-help',       part: 2, title: 'Troubleshooting, etiquette & reaching camp', steps: ['watch', 'check'],    minutes: 5, testOut: false },
-  { id: 'p2-multistop',  part: 2, title: 'Bonus: multi-stop buses (60/70)',          steps: ['watch', 'check'],      minutes: 4,  testOut: true, bonus: true },
+  { id: 'p2-multistop',  part: 2, title: 'Bonus: multi-stop buses (60/70)',          steps: ['watch', 'check', 'do'],      minutes: 4,  testOut: true, bonus: true },
 ];
 // Returning counselors start here; counts as one required item for them.
 window.TRAIN_WHATSNEW = { id: 'whatsnew', part: 1, title: "What's new since last summer", steps: ['read'], minutes: 1, testOut: false };
