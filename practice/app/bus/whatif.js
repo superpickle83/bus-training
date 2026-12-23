@@ -4,6 +4,9 @@
 // offline. Card text comes from /api/whatif/cards (cached in localStorage by
 // prefetchWhatIfCards in index.html). Every piece of sheet text is rendered with
 // textContent; only the trusted ICONS constants below are written as SVG markup.
+// The "Fun on the bus" door also shows this week's featured Game Box games (read from
+// the Game Box copy saved on the phone, dkGameBox). Tapping one closes What if..? and
+// opens that game with window.openGameBox(id). Never shown in the urgent door.
 (function () {
   'use strict';
   if (window.WhatIf) return;
@@ -88,6 +91,9 @@
 .wi-list{display:flex;flex-direction:column;gap:8px}
 .wi-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 14px;background:#fff;border:1px solid #E5E0D8;border-radius:12px;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer}
 .wi-row-title{flex:1;font-size:16px;font-weight:700}
+.wi-gb{background:#FEF3DC;border:1.5px solid #F5C77A;border-radius:14px;padding:12px;margin-bottom:10px}
+.wi-gb-h{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#7A4A00;margin:0 0 8px}
+.wi-gb .wi-row{border-color:#F5C77A}
 .wi-row-dot{width:34px;height:34px;border-radius:50%;background:var(--gold-light);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .wi-empty{padding:18px 6px;text-align:center;color:var(--muted);font-size:15px}
 .wi-foot{text-align:center;font-size:12px;color:#6B6359;padding:12px 0 2px}
@@ -284,11 +290,53 @@
     search.addEventListener('input', () => { state.query = search.value; renderList(list); });
     sheet.appendChild(search);
 
+    if (state.door === 'fun' && !state.query) { const gb = gameBoxStrip(); if (gb) sheet.appendChild(gb); }
     const list = el('div', 'wi-list');
     sheet.appendChild(list);
     renderList(list);
     sheet.appendChild(el('div', 'wi-foot',
       state.quick ? 'Quick mode during bus runs · works offline' : 'Prep mode outside bus runs · works offline'));
+  }
+
+  // This week's featured Game Box games, from the copy Game Box keeps on the phone.
+  const GB_NAMES = {
+    'silly-stories': 'Silly Stories', 'window-hunt': 'Window Hunt', 'bus-bingo': 'Bus Bingo',
+    'twenty-q': '20 Questions', 'five-clues': '5-Clue Countdown', 'two-truths': 'Two Truths and a Lie',
+    'glass-door': 'Green Glass Door', 'higher-lower': 'Higher or Lower', 'camp-feud': 'Camp Feud',
+  };
+  // Where each game's content sits in the saved copy. A featured game is only listed when
+  // the phone already has something to play for it (Game Box would otherwise open its home).
+  const GB_DATA = {
+    'silly-stories': 'stories', 'window-hunt': 'spy', 'bus-bingo': 'spy', 'twenty-q': 'twentyQ',
+    'five-clues': 'fiveClues', 'two-truths': 'twoTruths', 'glass-door': 'glassDoor',
+    'higher-lower': 'higherLower', 'camp-feud': 'feud',
+  };
+  function gameBoxStrip() {
+    if (typeof window.openGameBox !== 'function') return null;
+    let d = null;
+    try { d = (JSON.parse(localStorage.getItem('dkGameBox') || 'null') || {}).data || null; } catch { d = null; }
+    const unlocked = (d && d.unlocked) || [];
+    const featured = ((d && d.featured) || [])
+      .filter(id => GB_NAMES[id] && (!unlocked.length || unlocked.includes(id)) && ((d[GB_DATA[id]] || []).length > 0))
+      .slice(0, 3);
+    const box = el('div', 'wi-gb');
+    box.appendChild(el('div', 'wi-gb-h', featured.length ? 'Game Box · this week' : 'Game Box'));
+    const list = el('div', 'wi-list');
+    const go = id => { close(); window.openGameBox(id); };
+    (featured.length ? featured : ['']).forEach(id => {
+      const row = el('button', 'wi-row'); row.type = 'button';
+      add(row, el('span', 'wi-row-title', id ? GB_NAMES[id] : 'Open Game Box: games for the ride'), icon('chevron', 18, '#7A7268'));
+      row.addEventListener('click', () => go(id));
+      list.appendChild(row);
+    });
+    if (featured.length) {
+      const all = el('button', 'wi-row'); all.type = 'button';
+      add(all, el('span', 'wi-row-title', 'All games'), icon('chevron', 18, '#7A7268'));
+      all.addEventListener('click', () => go(''));
+      list.appendChild(all);
+    }
+    box.appendChild(list);
+    return box;
   }
 
   function renderList(list) {

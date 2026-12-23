@@ -66,5 +66,17 @@ time the training opens on that phone (iPhones often close tabs without asking, 
 - **Practice app:** `practice/app/` loads unedited copies of the Bus Comms counselor app (`bus/`) and Share My Location (`gps/`); see
   each `SOURCE.md`. When either real app changes (freeze: April 1), copy the new files in and update the hashes there.
 - **Preview straight to practice:** `?preview=0&path=new&jump=do#/m/p2-games`.
-- **Tests:** `node test/<name>.test.js` with `PLAYWRIGHT_PATH` set — content, practice-app, player (picks a browser that plays MP4),
-  logic, home.layout, outbox, dashboard, version.
+- **Tests:** `node test/<name>.test.js` with `PLAYWRIGHT_PATH` set — content, practice-app, road-practice, player (picks a browser
+  that plays MP4), logic, home.layout, outbox, dashboard, version.
+
+## Bus Comms 2.0 in practice and video (Dec 23, 2026)
+Step 2 of the Bus Comms 2.0 training plan. The practice copy in `practice/app/bus/` is now the Dec 21 bus app, with `road.js`
+(the road screen), its fonts and `gamebox.js`. Nothing counselors see has changed yet:
+- **Practice:** a task gets the road only with `setup: { road: true }`. Bus 21 gets made-up stops in order with two staff riders;
+  Bus 70 gets central stops with the Hoboken sign and arrival texts. Every current task has no `road`, so it stays on 1.0 until
+  it's rewritten. The shim also answers staff texts (event `staff`) and refuses Game Box calls quietly (no games in practice yet).
+- **Video:** `createFakeServer(pwaDir, { road: true })` gives Bus 58 a made-up road for filming Bus Comms 2.0. The session in
+  `render.js` now carries a `loginKey`, which the bus app needs since December. `page.clock.setFixedTime` stops the 4-second
+  Undo from running out: move the clock forward after a text, as `test/road-practice.test.js` does.
+- `test/road-practice.test.js`: road only with `setup.road`, stops in order, Undo sends nothing, the stop text reaches the right
+  families, a staff text, Bus 70's signs, the video server's road, local fonts, and nothing leaves the site.

@@ -233,6 +233,17 @@
   .chat-meta { font-size: 13px; color: var(--purple); font-weight: 600; }
 
   /* Prepared message bar for LOCAL buses (buses 1-8) */
+  .stale-notice {
+    display: none; align-items: center; gap: 10px;
+    padding: 8px 12px; background: #FEF2F2; color: #991B1B;
+    font-size: 14px; font-weight: 700; line-height: 1.35;
+  }
+  .stale-notice.visible { display: flex; }
+  .stale-notice span { flex: 1; }
+  .retry-btn {
+    background: #991B1B; color: #fff; border: none; border-radius: 6px;
+    min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
   .quick-msg-bar {
     padding: 8px 12px; background: var(--gold-light);
     border-bottom: 1px solid rgba(245,166,35,0.3);
@@ -247,6 +258,12 @@
     display: flex; align-items: center; gap: 8px; justify-content: center;
   }
   .quick-msg-btn:active { opacity: 0.82; }
+  .quick-msg-btn:disabled { background: #E5E0D8; color: #544A63; cursor: default; opacity: 1; }
+  .geo-bar { padding: 8px 12px; background: var(--gold-light); border-bottom: 1px solid rgba(245,166,35,0.3); flex-shrink: 0; }
+  .geo-bar[hidden] { display: none; }
+  .geo-bar .quick-msg-btn { min-height: 48px; }
+  .geo-bar .quick-msg-btn.sure { background: var(--purple); color: #fff; }
+  .geo-bar .quick-msg-preview { font-size: 14px; color: #5C3B00; font-style: normal; }
   .quick-msg-preview {
     font-size: 13px; color: #7A4F00; margin-top: 5px;
     font-style: italic; padding: 0 2px; line-height: 1.4;
@@ -389,7 +406,7 @@
     padding: 10px 18px; border-radius: 4px;
     font-size: 16px; font-weight: 700; opacity: 0;
     transition: opacity 0.2s, transform 0.2s;
-    pointer-events: none; white-space: normal; max-width: min(90vw, 340px); text-align: center; z-index: 200;
+    pointer-events: none; white-space: normal; max-width: min(90vw, 340px); text-align: center; z-index: 1000; /* above the sign-in screen (999) */
     letter-spacing: 0.3px;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -650,57 +667,35 @@
   .pz-switch button { flex: 1; min-height: 44px; border: none; border-radius: 9px; background: transparent; color: #1A1A1A; font-size: 15px; font-weight: 800; font-family: inherit; cursor: pointer; }
   .pz-switch button[aria-pressed="true"] { background: #462770; color: #fff; }
 
-  /* ── LOGIN SCREEN ── */
-  #loginScreen {
-    position: fixed; inset: 0; z-index: 999;
-    background: var(--cream); display: flex; flex-direction: column;
-    align-items: center; padding: 48px 24px 32px;
-    overflow-y: auto;
-  }
-  .login-camp-header {
-    font-size: 15px; font-weight: 800; color: var(--purple);
-    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 32px;
-  }
-  .login-section-label {
-    font-size: 14px; font-weight: 700; color: var(--muted);
-    margin-bottom: 16px; text-align: center;
-  }
-  .bus-picker-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 10px; width: 100%; max-width: 340px; margin-bottom: 24px;
-  }
-  .bus-picker-btn {
-    min-height: 72px; font-size: 1.4rem; font-weight: 500;
-    background: var(--purple-light); color: var(--purple);
-    border: 1px solid var(--purple); border-radius: 8px;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-  }
-  .bus-picker-btn:active { background: var(--purple); color: var(--white); }
-  .bus-group-label {
-    grid-column: 1 / -1; font-size: 11px; font-weight: 800; color: var(--muted);
-    text-transform: uppercase; letter-spacing: 1px; text-align: left;
-    padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-top: 4px;
-  }
-  .bus-group-label:first-child { margin-top: 0; }
-  .bus-group-label--demo { color: #92400E; border-color: #F59E0B; }
-  .bus-picker-btn--demo { background: #FEF3C7; color: #92400E; }
-  .bus-picker-btn--demo:active { background: #F59E0B; color: var(--white); }
-  #pinSection { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 280px; }
-  .login-bus-label { font-size: 17px; font-weight: 700; color: var(--ink); text-align: center; }
-  #pinInput {
-    type: tel; font-size: 2rem; text-align: center; letter-spacing: 0.3em;
-    width: 210px; padding: 10px 4px; border: 2px solid var(--purple-border);
-    border-radius: 10px; background: var(--white); color: var(--ink);
-    -webkit-text-security: disc;
-  }
-  #pinSubmitBtn {
-    width: 100%; padding: 13px; background: var(--purple); color: var(--white);
-    border: none; border-radius: 10px; font-size: 1rem; font-weight: 800;
-    cursor: pointer;
-  }
-  #pinSubmitBtn:disabled { background: #ccc; cursor: not-allowed; }
-  #pinError { color: #EF4444; font-size: 14px; text-align: center; }
-  #changeBusLink { font-size: 14px; color: var(--purple); cursor: pointer; text-decoration: underline; }
+  /* ── SIGN-IN: the bus number, then the PIN, on a number pad ── */
+  @font-face { font-family: Overpass; src: url(/fonts/overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: Doto; src: url(/fonts/doto.woff2) format('woff2'); font-weight: 900; font-display: swap; }
+  #loginScreen { position: fixed; inset: 0; z-index: 999; background: #120C1C; color: #1F1330; font: 500 17px/1.3 Overpass, system-ui, sans-serif; }
+  #loginScreen * { box-sizing: border-box; }
+  .ln-in { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; background: #F9B233; }
+  .ln-sign { flex: none; background: #120C1C; color: #fff; display: flex; align-items: center; gap: 12px; min-height: 84px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; }
+  #lnNum { font: 900 54px/1 Doto, Overpass, monospace; letter-spacing: -2px; color: #FFB52E; }
+  #lnNum:empty { display: none; }
+  #lnNum:not(:empty) + div { border-left: 2px solid #4A3D5C; padding-left: 12px; }
+  .ln-sign b { display: block; font-size: 23px; line-height: 1.08; font-weight: 900; color: #FFB52E; }
+  .ln-sign span { font-size: 15px; color: #E9E1F2; }
+  .ln-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .ln-main h1 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 900; }
+  .ln-main p { margin: 0; padding: 4px 0 10px; }
+  #busInput, #pinInput { display: block; width: 100%; height: 60px; border: 3px solid #1F1330; border-radius: 14px; background: #fff; color: #1F1330; font: 900 34px/1 Overpass, system-ui, sans-serif; text-align: center; caret-color: transparent; padding: 4px 0 0; }
+  #pinInput { letter-spacing: .3em; padding-left: .3em; -webkit-text-security: disc; }
+  #pinError { margin-top: 8px; padding: 9px 12px; border-radius: 10px; background: #7A1F00; color: #fff; font-size: 16px; font-weight: 700; }
+  .ln-pad { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(46px, 1fr)); gap: 9px; padding: 12px 0; max-height: 420px; }
+  .ln-pad button { border: 0; border-radius: 18px; background: #fff; color: #1F1330; font: 900 32px/1 Overpass, system-ui, sans-serif; padding: 4px 0 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .ln-pad button:active { background: #F3E3C2; }
+  .ln-pad .er { background: none; font-size: 19px; }
+  .ln-pad #pinSubmitBtn { background: #1F1330; color: #fff; font-size: 24px; }
+  .ln-pad #pinSubmitBtn:disabled { background: #E39F25; color: #1F1330; cursor: default; }
+  #loginScreen :focus-visible { outline: 4px solid #2F7DE1; outline-offset: 2px; }
+  #busInput:focus-visible, #pinInput:focus-visible { outline: none; }
+  @media (max-height: 640px) { .ln-sign { min-height: 66px; } #lnNum { font-size: 44px; } .ln-main { padding-top: 10px; } .ln-main h1 { font-size: 26px; } .ln-main p { padding: 2px 0 7px; } #busInput, #pinInput { height: 50px; } .ln-pad { padding: 9px 0 4px; gap: 7px; } }
+  .ln-foot { flex: none; margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ln-foot button, .ln-foot a { min-height: 44px; display: flex; align-items: center; border: 0; background: none; padding: 0; color: #1F1330; font: 700 16px/1.2 Overpass, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
   .admin-badge {
     font-size: 13px; color: var(--purple); font-weight: 700;
     margin-left: 6px; vertical-align: middle;
@@ -809,20 +804,36 @@
 <body>
 
 <div id="loginScreen" style="display:none">
-  <div class="login-camp-header">Deerkill Buses</div>
-  <div id="regionPicker">
-    <div class="login-section-label" id="pickerLabel">Select your bus</div>
-    <div class="bus-picker-grid" id="busPickerGrid"></div>
-  </div>
-  <div id="pinSection" style="display:none">
-    <div class="login-bus-label" id="loginBusLabel">Enter your PIN</div>
-    <input type="tel" id="pinInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
-      placeholder="······" autocomplete="off"
-      oninput="this.value=this.value.replace(/\D/g,'')"
-      onkeydown="if(event.key==='Enter')submitPin()">
-    <button id="pinSubmitBtn" onclick="submitPin()">Join Bus</button>
-    <div id="pinError" style="display:none"></div>
-    <span id="changeBusLink" style="display:none" onclick="showPicker()">← Change bus</span>
+  <div class="ln-in">
+    <header class="ln-sign"><span id="lnNum"></span><div><b id="lnTop">Welcome</b><span id="lnSub">Deerkill Day Camp</span></div></header>
+    <main class="ln-main">
+      <div id="regionPicker">
+        <h1>What bus are you on?</h1>
+        <p>Type the number on the front of your bus.</p>
+        <input id="busInput" type="text" inputmode="none" maxlength="2" autocomplete="off" aria-label="Bus number">
+      </div>
+      <div id="pinSection" style="display:none">
+        <h1>Now your PIN</h1>
+        <p>6 digits, from camp. You only do this once on this phone.</p>
+        <input id="pinInput" type="text" inputmode="none" maxlength="6" autocomplete="off" aria-label="PIN, 6 digits">
+        <div id="pinError" role="alert" style="display:none"></div>
+      </div>
+      <div class="ln-pad" id="lnPad">
+        <button type="button" data-k="1">1</button>
+        <button type="button" data-k="2">2</button>
+        <button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button>
+        <button type="button" data-k="5">5</button>
+        <button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button>
+        <button type="button" data-k="8">8</button>
+        <button type="button" data-k="9">9</button>
+        <button type="button" data-k="erase" class="er">Erase</button>
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="go" id="pinSubmitBtn">Go</button>
+      </div>
+      <div class="ln-foot"><button type="button" id="changeBusLink" style="display:none" onclick="showPicker()">Change bus</button><a href="tel:+18453541466">Need help? Call camp</a></div>
+    </main>
   </div>
 </div>
 
@@ -859,6 +870,9 @@
   <div class="absent-banner" id="absentBanner" style="display:none">
     ⚠️ <span id="absentCount">0</span> rider(s) not boarding today — see highlighted entries below
   </div>
+
+  <!-- Location text to every family riding, such as "crossed the GWB". From 4 PM, in case the tracker doesn't send it. -->
+  <div class="geo-bar" id="geoBar" hidden></div>
 
   <!-- Collapsible action tray -->
   <div id="trayWrap">
@@ -905,6 +919,10 @@
   <button class="whatif-fab" id="whatifFab" onclick="openWhatIf()" aria-label="Open What if..? help">
     <span class="whatif-fab-q" aria-hidden="true">?</span>What if..?
   </button>
+  <div class="stale-notice" id="staleNotice" role="status">
+    <span id="staleText"></span>
+    <button class="retry-btn" onclick="loadContacts()">Try again</button>
+  </div>
   <div class="contact-list" id="contactList">
     <div class="loading"><div class="spinner"></div> Loading contacts…</div>
   </div>
@@ -918,7 +936,7 @@
   <div class="att-chat-banner" id="attChatBanner"></div>
   <!-- Quick message bar for LOCAL buses (1-8) -->
   <div class="quick-msg-bar" id="quickMsgBar">
-    <button class="quick-msg-btn" onclick="sendQuickMessage()">
+    <button class="quick-msg-btn" id="quickMsgBtn" onclick="sendQuickMessage()">
       Send Quick Message
     </button>
     <div class="quick-msg-preview" id="quickMsgPreview"></div>
@@ -997,8 +1015,11 @@ const _CONTACTS_POLL_MIN = 2 * 60 * 1000;
 const _CONTACTS_POLL_MAX = 5 * 60 * 1000;
 let _contactsPollDelay = _CONTACTS_POLL_MIN;
 let selectedStops = new Set();
+let _listBus = '';      // bus the family list on screen belongs to
+let _listLoadedAt = 0;  // when that list last loaded
 let SCRIPT_URL    = '';
 let API_KEY       = window.API_KEY || '';
+let LOGIN_KEY     = ''; // proof of this phone's PIN login; swapped for short-lived API keys
 let GAMES_API_URL = ''; // populated from /api/client-config
 
 const _origFetch = window.fetch.bind(window);
@@ -1007,12 +1028,8 @@ window.fetch = async function(url, opts) {
   if (resp.status !== 401 || typeof url !== 'string' || !url.startsWith('/api/') || url.startsWith('/api/client-config')) return resp;
   await loadConfig();
   const retry = await _origFetch(url, { ...opts, headers: { ...(opts?.headers || {}), 'x-api-key': API_KEY } });
-  if ((retry.status === 401 || retry.status === 403) && BUS_NUM) {
-    // Session is unrecoverable — clear storage and return to login
-    localStorage.removeItem('dkSession');
-    showToast('Session expired — please log in again');
-    setTimeout(logoutSession, 1800);
-  }
+  // loadConfig() already signed out if the server refused this phone. Any other failure
+  // is a hiccup, so keep the sign-in and let the next refresh try again.
   return retry;
 };
 
@@ -1028,30 +1045,27 @@ function gamesPost(body) {
   });
 }
 let rosterByPhone = {};   // digits-only phone → array of camper records from Apps Script
-const ampm = new Date().getHours() < 13 ? 'AM' : 'PM';
-const CURRENT_SESSION = new Date().getHours() < 12 ? 'AM' : 'PM';
+let ampm, CURRENT_SESSION;
+// Phones stay open from the morning run to the afternoon run, so re-check the clock.
+// Returns true when the run has changed.
+function syncSession() {
+  const h = new Date().getHours();
+  const before = `${ampm}|${CURRENT_SESSION}`;
+  ampm = h < 13 ? 'AM' : 'PM';
+  CURRENT_SESSION = h < 12 ? 'AM' : 'PM';
+  return `${ampm}|${CURRENT_SESSION}` !== before;
+}
+syncSession();
 
 // ─── INIT ────────────────────────────────────────────────
-const _LOGIN_REGION_BUSES = {
-  nyc:       ['1','2','3','4','5','6','7','8'],
-  bergen:    ['20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35'],
-  rockland:  ['40','41','42','43','44','45','46','47','48','49','51','52'],
-  hoboken:   ['60','61','62','63','64','65','66','67','68','69','70','71'],
-  montclair: ['80','81'],
-};
 let _loginSelectedBus = '';
 
 document.addEventListener('DOMContentLoaded', () => {
   checkIOSInstall();
   const pathname = window.location.pathname;
 
-  let loginRegion = null;
-  let loginBusNum = '';
-  if (pathname === '/nyc')          { loginRegion = 'nyc'; }
-  else if (pathname === '/hoboken') { loginRegion = 'hoboken'; }
-  else if (pathname === '/login')   { loginRegion = 'all'; }
-  else if (pathname.startsWith('/bus/')) { loginBusNum = pathname.split('/')[2] || ''; }
-  else                              { loginRegion = 'nyc'; }
+  // /bus/21 goes straight to the PIN. Every other address asks for the bus number first.
+  const loginBusNum = pathname.startsWith('/bus/') ? pathname.split('/')[2] || '' : '';
 
   const todayStr = new Date().toISOString().substring(0, 10);
   let storedSession = null;
@@ -1059,7 +1073,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const raw = JSON.parse(localStorage.getItem('dkSession') || 'null');
     // Accept sessions with a 90-day loginExpiry stamp; fall back to today-date check for
     // sessions stored before the expiry field was introduced.
-    const isValid = raw && raw.busNumber && (
+    // Sign-ins saved before the login key existed have to sign in once more.
+    const isValid = raw && raw.busNumber && raw.loginKey && (
       raw.loginExpiry ? Date.now() < raw.loginExpiry
                       : raw.loginTime && raw.loginTime.startsWith(todayStr)
     );
@@ -1079,13 +1094,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (storedSession) {
     BUS_NUM = storedSession.busNumber;
+    LOGIN_KEY = storedSession.loginKey;
     if (storedSession.token) API_KEY = storedSession.token;
     initPWA(storedSession);
   } else if (loginBusNum) {
     showDirectPinScreen(loginBusNum);
   } else {
-    showRegionPickerScreen(loginRegion);
-    if (loginRegion === 'all') checkLoginDemoMode();
+    showPicker();
   }
 });
 
@@ -1106,13 +1121,14 @@ function initPWA(session) {
     localStorage.setItem('dkBusReturnUrl', '/bus/' + session.busNumber);
   }
   loadConfig().then(() => {
-    if (session && session.token) API_KEY = session.token;
+    if (!BUS_NUM) return; // sign-in had ended; the PIN screen is showing
     loadContacts();
     loadServerConfig().then(loadAttendanceData);
     startContactsPoll();
     checkGamesStatus();
     refreshPushSubscription();
     prefetchWhatIfCards();
+    prefetchGameBox();
     renderAllDone();
   });
   if (new URLSearchParams(window.location.search).get('gpsRequest') === '1') {
@@ -1124,96 +1140,63 @@ function initPWA(session) {
 function logoutSession() {
   localStorage.removeItem('dkSession');
   BUS_NUM = '';
+  LOGIN_KEY = '';
+  API_KEY = '';
+  syncRoad();
+  document.getElementById('searchInput').value = ''; // don't filter the next bus's list
   // Hide admin badge and switch button
   document.getElementById('adminBadge').style.display = 'none';
   document.getElementById('switchBusBtn').style.display = 'none';
   // Return to appropriate login screen
   const path = window.location.pathname;
-  if (path === '/login') {
-    showRegionPickerScreen('all');
-  } else if (path === '/hoboken') {
-    showRegionPickerScreen('hoboken');
-  } else if (path.startsWith('/bus/')) {
-    showDirectPinScreen(path.split('/')[2] || '');
-  } else {
-    showRegionPickerScreen('nyc');
-  }
+  if (path.startsWith('/bus/') && path.split('/')[2]) showDirectPinScreen(path.split('/')[2]);
+  else showPicker();
 }
 
-function showRegionPickerScreen(region) {
-  const grid = document.getElementById('busPickerGrid');
-  if (region === 'all') {
-    const mkBtns = buses => buses.map(b =>
-      `<button class="bus-picker-btn" onclick="selectLoginBus('${b}')">${b}</button>`).join('');
-    grid.innerHTML =
-      '<div class="bus-group-label">NYC</div>'                     + mkBtns(_LOGIN_REGION_BUSES.nyc) +
-      '<div class="bus-group-label">Bergen</div>'                  + mkBtns(_LOGIN_REGION_BUSES.bergen) +
-      '<div class="bus-group-label">Rockland / Orange</div>'       + mkBtns(_LOGIN_REGION_BUSES.rockland) +
-      '<div class="bus-group-label">Hoboken</div>'                 + mkBtns(_LOGIN_REGION_BUSES.hoboken) +
-      '<div class="bus-group-label">Montclair / Westchester</div>' + mkBtns(_LOGIN_REGION_BUSES.montclair);
-  } else {
-    const buses = _LOGIN_REGION_BUSES[region] || _LOGIN_REGION_BUSES.nyc;
-    grid.innerHTML = buses.map(b =>
-      `<button class="bus-picker-btn" onclick="selectLoginBus('${b}')">${b}</button>`
-    ).join('');
-  }
-  document.getElementById('pickerLabel').textContent = 'Select your bus';
-  document.getElementById('regionPicker').style.display = '';
-  document.getElementById('pinSection').style.display = 'none';
-  document.getElementById('loginScreen').style.display = '';
+// ── SIGN-IN SCREENS ──────────────────────────────────────
+const lnEl = id => document.getElementById(id);
+const lnOnPin = () => lnEl('pinSection').style.display !== 'none';
+function lnShow(pin) {
+  lnEl('regionPicker').style.display = pin ? 'none' : '';
+  lnEl('pinSection').style.display = pin ? '' : 'none';
+  lnEl('lnNum').textContent = pin ? _loginSelectedBus : '';
+  lnEl('lnTop').textContent = pin ? 'Sign in' : 'Welcome';
+  lnEl('busInput').value = ''; lnEl('pinInput').value = ''; lnEl('pinError').style.display = 'none';
+  lnEl('loginScreen').style.display = '';
+  lnReady();
+  // inputmode="none" keeps the phone's own keyboard away. The focus is for a real keyboard.
+  setTimeout(() => lnEl(pin ? 'pinInput' : 'busInput').focus({ preventScroll: true }), 100);
 }
-
-async function checkLoginDemoMode() {
-  try {
-    const resp = await fetch('/api/client-config');
-    if (!resp.ok) return;
-    const cfg = await resp.json();
-    if (!cfg.demoMode) return;
-    const grid = document.getElementById('busPickerGrid');
-    if (!grid) return;
-    grid.innerHTML +=
-      '<div class="bus-group-label bus-group-label--demo">Demo</div>' +
-      '<button class="bus-picker-btn bus-picker-btn--demo" onclick="selectLoginBus(\'58\')">58</button>';
-  } catch { /* silent — demo section is optional */ }
+function lnReady(busy) {
+  const go = lnEl('pinSubmitBtn'), pin = lnOnPin();
+  go.disabled = !!busy || (pin ? lnEl('pinInput').value.length !== 6 : !+lnEl('busInput').value);
+  go.textContent = busy ? 'Wait…' : 'Go';
+  go.setAttribute('aria-label', pin ? `Join Bus ${_loginSelectedBus}` : 'Go');
 }
-
-function showDirectPinScreen(busNum) {
-  _loginSelectedBus = busNum;
-  document.getElementById('regionPicker').style.display = 'none';
-  document.getElementById('loginBusLabel').textContent = `Bus ${busNum} · Enter your PIN`;
-  const submitBtn = document.getElementById('pinSubmitBtn');
-  submitBtn.textContent = `Join Bus ${busNum}`;
-  submitBtn.disabled = false;
-  document.getElementById('changeBusLink').style.display = 'none';
-  document.getElementById('pinSection').style.display = '';
-  document.getElementById('loginScreen').style.display = '';
+function showDirectPinScreen(busNum) { _loginSelectedBus = busNum; lnEl('changeBusLink').style.display = 'none'; lnShow(true); }
+function selectLoginBus(busNum) { _loginSelectedBus = busNum; lnEl('changeBusLink').style.display = ''; lnShow(true); }
+function showPicker() { lnEl('changeBusLink').style.display = 'none'; lnShow(false); }
+function lnGo() {
+  if (lnEl('pinSubmitBtn').disabled) return;
+  if (lnOnPin()) submitPin(); else selectLoginBus(String(+lnEl('busInput').value)); // "07" is Bus 7
 }
-
-function selectLoginBus(busNum) {
-  _loginSelectedBus = busNum;
-  document.getElementById('regionPicker').style.display = 'none';
-  document.getElementById('loginBusLabel').textContent = `Bus ${busNum} · Enter your PIN`;
-  const submitBtn = document.getElementById('pinSubmitBtn');
-  submitBtn.textContent = `Join Bus ${busNum}`;
-  submitBtn.disabled = false;
-  document.getElementById('changeBusLink').style.display = '';
-  document.getElementById('pinInput').value = '';
-  document.getElementById('pinError').style.display = 'none';
-  document.getElementById('pinSection').style.display = '';
-  setTimeout(() => document.getElementById('pinInput').focus(), 100);
-}
-
-function showPicker() {
-  document.getElementById('pinSection').style.display = 'none';
-  document.getElementById('regionPicker').style.display = '';
-}
+lnEl('lnPad').addEventListener('click', e => {
+  const k = e.target.closest('button')?.dataset.k, box = lnEl(lnOnPin() ? 'pinInput' : 'busInput');
+  if (!k) return;
+  if (k === 'go') return lnGo();
+  if (k === 'erase') { if (!box.value && lnOnPin() && lnEl('changeBusLink').style.display !== 'none') return showPicker(); box.value = box.value.slice(0, -1); }
+  else if (box.value.length < box.maxLength) box.value += k;
+  lnEl('pinError').style.display = 'none'; lnReady();
+});
+['busInput', 'pinInput'].forEach(id => {
+  lnEl(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); lnReady(); });
+  lnEl(id).addEventListener('keydown', e => { if (e.key === 'Enter') lnGo(); });
+});
 
 async function submitPin() {
   const pin = document.getElementById('pinInput').value.trim();
   if (pin.length !== 6) return;
-  const btn = document.getElementById('pinSubmitBtn');
-  btn.disabled = true;
-  btn.textContent = 'Joining…';
+  lnReady(true);
   document.getElementById('pinError').style.display = 'none';
   try {
     const resp = await fetch('/api/staff/login', {
@@ -1225,32 +1208,35 @@ async function submitPin() {
     if (!resp.ok) {
       const errEl = document.getElementById('pinError');
       errEl.textContent = data.error === 'Too many attempts'
-        ? 'Too many attempts — please wait 5 minutes'
-        : 'PIN not recognized — check your number and bus';
+        ? 'Too many tries. Please wait 5 minutes.'
+        : `That PIN doesn't work for Bus ${_loginSelectedBus}. Check the bus number and try again.`;
       errEl.style.display = '';
       document.getElementById('pinInput').value = '';
     } else {
       const sessionToStore = { ...data.session, loginExpiry: Date.now() + 90 * 24 * 60 * 60 * 1000 };
       localStorage.setItem('dkSession', JSON.stringify(sessionToStore));
       BUS_NUM = data.session.busNumber;
+      LOGIN_KEY = data.session.loginKey || '';
       API_KEY = data.session.token || API_KEY;
       initPWA(data.session);
     }
   } catch (e) {
     const errEl = document.getElementById('pinError');
-    errEl.textContent = 'Connection error — try again';
+    errEl.textContent = 'No signal. Please try again.';
     errEl.style.display = '';
   } finally {
-    if (document.getElementById('loginScreen').style.display !== 'none') {
-      btn.disabled = false;
-      btn.textContent = `Join Bus ${_loginSelectedBus}`;
-    }
+    lnReady();
   }
 }
 
 async function loadConfig() {
+  if (!BUS_NUM) return;
+  const busAtStart = BUS_NUM;
   try {
-    const res = await fetch('/api/client-config?bus=' + BUS_NUM);
+    const res = await fetch('/api/client-config?bus=' + BUS_NUM, { headers: { 'x-login-key': LOGIN_KEY } });
+    if (BUS_NUM !== busAtStart) return; // switched bus while this was loading
+    // Only a clear "no" ends the sign-in. Weak signal or a server hiccup must not.
+    if (res.status === 401) { logoutSession(); showToast('Please sign in again', 4500); return; }
     if (!res.ok) return;
     const cfg = await res.json();
     if (cfg.token)        API_KEY       = cfg.token;
@@ -1295,7 +1281,8 @@ async function loadAttendanceData() {
 
     // Annotate contacts already loaded
     annotateContactAttendance();
-    renderContacts(allContacts);
+    filterContacts();
+    syncRoad();
   } catch (e) { /* graceful degradation */ }
 }
 
@@ -1333,12 +1320,38 @@ function annotateContactAttendance() {
   });
 }
 
+// ─── ROAD SCREEN (demo Bus 58, and buses turned on at the server) ─
+// road.js draws the new route screen on top of this one. It is fetched only for buses that
+// want it, and if it can't load, this screen simply stays. Bump ?v= when road.js changes.
+const ROAD_JS = '/road.js?v=14';
+let _roadLoading = null;
+function roadWanted() {
+  return (BUS_NUM === '58' && !!busData.demoMode) || !!busData.road || !!busData.central; // the server sends these only for buses it's turned on for
+}
+function syncRoad() {
+  if (!roadWanted()) { if (window.Road) window.Road.hide(); return; }
+  if (window.Road) { window.Road.render(); return; }
+  if (_roadLoading) return;
+  _roadLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = ROAD_JS; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  }).then(() => { if (roadWanted()) window.Road.render(); })
+    .catch(err => { _roadLoading = null; console.warn('[ROAD] not loaded:', err); });
+}
+
 // ─── LOAD CONTACTS ───────────────────────────────────────
 async function loadContacts() {
+  const busAtStart = BUS_NUM;
+  const runChanged = syncSession();
   try {
-    const res = await fetch(`/api/contacts?bus=${BUS_NUM}`, { headers: { 'x-api-key': API_KEY } });
+    // Demo Bus 58 can be shown as a central stop bus. The server ignores this for any other bus.
+    const asBus = BUS_NUM === '58' ? (localStorage.getItem('dkRoadAs') || '').replace(/\D/g, '') : '';
+    const res = await fetch(`/api/contacts?bus=${BUS_NUM}${asBus ? `&as=${asBus}` : ''}`, { headers: { 'x-api-key': API_KEY } });
     if (!res.ok) throw new Error(`Server error ${res.status}`);
     const data = await res.json();
+    if (BUS_NUM !== busAtStart) return; // switched bus while this was loading
+    document.getElementById('staleNotice').classList.remove('visible');
 
     if (data.disabled) {
       if (contactsPollInterval) { clearTimeout(contactsPollInterval); contactsPollInterval = null; }
@@ -1357,6 +1370,8 @@ async function loadContacts() {
 
     allContacts = data.contacts || [];
     busData = data;
+    _listBus = busAtStart;
+    _listLoadedAt = Date.now();
 
     document.getElementById('headerTitle').textContent = data.busName || `Bus ${BUS_NUM}`;
     const familyCount = allContacts.filter(c => !c.isOffice && !c.isAttendance).length;
@@ -1364,27 +1379,88 @@ async function loadContacts() {
       `${data.session} · ${familyCount} families`;
 
     renderActionBar(data);
-    renderContacts(allContacts);
+    filterContacts();
 
     const absentCount = allContacts.filter(c => isAbsentThisSession(c)).length;
     const sessionBase = `${(data.session || 'SESSION').toUpperCase()} · BUS ${BUS_NUM}`;
     document.getElementById('sessionTag').textContent = absentCount > 0
       ? `${sessionBase} · ${absentCount} NOT RIDING`
       : sessionBase;
+    syncRoad();
 
   } catch (err) {
     console.error('Load failed:', err);
+    if (BUS_NUM !== busAtStart) return;
+    // Keep the last good list, but only if it belongs to this bus.
+    if (_listBus === BUS_NUM && allContacts.length) {
+      const at = new Date(_listLoadedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('staleText').textContent = `Couldn't refresh. Showing the list from ${at}.`;
+      document.getElementById('staleNotice').classList.add('visible');
+      if (runChanged) { filterContacts(); syncRoad(); }
+      return;
+    }
+    document.getElementById('staleNotice').classList.remove('visible');
     document.getElementById('contactList').innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">⚠️</div>
         <div class="empty-title">Could not load</div>
-        <div class="empty-desc">${err.message}</div>
+        <div class="empty-desc">${escHtml(err.message)}</div>
+        <button class="retry-btn" style="margin-top:14px" onclick="loadContacts()">Try again</button>
       </div>`;
   }
 }
 
+// ─── LOCATION TEXT BY HAND (1-8: crossed the GWB, 62-69: entering Hoboken) ───
+// The tracker normally sends these. The server sends each one once a day, whoever is first.
+let _geoSure = '', _geoBusy = '', _geoTimer = 0, _geoHtml = '';
+const geoTexts = () => (busData?.geoTexts || []).filter(t => t.ready || new Date().getHours() >= t.from);
+function renderGeoBar() {
+  const bar = document.getElementById('geoBar');
+  const list = busData?.demoMode && (demoTypeOverride || '').startsWith('MULTI_STOP') ? [] : geoTexts();
+  bar.hidden = !list.length;
+  const html = list.map(t => {
+    const busy = _geoBusy === t.id, sure = _geoSure === t.id;
+    const label = busy ? 'Sending…' : t.sent ? `Sent${t.at ? ` at ${t.at}` : ''} ✓` : sure ? 'Tap again to text everyone' : `Text all: ${t.label}`;
+    const note = t.sent ? `${t.label}: families have this text.` : `"${t.message}" Only send it if you've passed the spot.`;
+    return `<button class="quick-msg-btn${sure ? ' sure' : ''}" onclick="tapGeoText('${escHtml(t.id)}')" ${t.sent || _geoBusy ? 'disabled' : ''}>${escHtml(label)}</button><div class="quick-msg-preview" role="status">${escHtml(note)}</div>`;
+  }).join('');
+  if (_geoHtml !== html) { _geoHtml = html; bar.innerHTML = html; }
+}
+function tapGeoText(id) {
+  if (_geoBusy) return;
+  clearTimeout(_geoTimer);
+  if (_geoSure !== id) { // first tap asks, second one sends
+    _geoSure = id;
+    _geoTimer = setTimeout(() => { _geoSure = ''; renderGeoBar(); }, 5000);
+    return renderGeoBar();
+  }
+  _geoSure = '';
+  sendGeoText(id).then(d => showToast(`✓ Sent to families riding (${d.sent} texts)`), err => showToast(err.message, 5000));
+}
+async function sendGeoText(id) {
+  const bus = BUS_NUM;
+  _geoBusy = id; renderGeoBar();
+  try {
+    let res;
+    try {
+      res = await fetch(`/api/bus/${bus}/geo-text`, {
+        method: 'POST', keepalive: true, // finishes even if the phone locks
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'X-Sent-By': `Bus ${bus}` },
+        body: JSON.stringify({ id })
+      });
+    } catch { throw new Error("No signal, so we can't tell if it went out. Try again: families won't get it twice."); }
+    const data = await res.json().catch(() => ({}));
+    const t = BUS_NUM === bus && (busData?.geoTexts || []).find(x => x.id === id);
+    if (t && (data.success || data.already)) { t.sent = true; t.at = data.at || ''; }
+    if (!data.success) throw new Error(data.error || `Not sent. Server error ${res.status}`);
+    return data;
+  } finally { _geoBusy = ''; renderGeoBar(); }
+}
+setInterval(renderGeoBar, 60 * 1000); // appears at 4 PM without a refresh
+
 // ─── RENDER ACTION BAR ────────────────────────────────────
 function renderActionBar(data) {
+  renderGeoBar();
   const bar = document.getElementById('actionBar');
 
   // Demo type switcher — shown only on Bus 58 in demo mode
@@ -1702,7 +1778,8 @@ function renderContacts(contacts) {
 }
 
 function filterContacts() {
-  const q = document.getElementById('searchInput').value.toLowerCase();
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  if (!q) { renderContacts(allContacts); return; }
   const filtered = allContacts.filter(c =>
     c.displayName.toLowerCase().includes(q) ||
     (c.parent || '').toLowerCase().includes(q) ||
@@ -1718,7 +1795,7 @@ function openChat(phone) {
   if (!currentContact) return;
 
   currentContact.unread = 0;
-  renderContacts(allContacts);
+  filterContacts();
 
   fetch('/api/mark-read', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
@@ -1763,7 +1840,8 @@ function openChat(phone) {
   if (!currentContact.isOffice && !currentContact.isAttendance && ['LOCAL','BERGEN','ROCKLAND','MONTCLAIR'].includes(busData.busGroup)) {
     const pm = busData.preparedMessages;
     if (pm) {
-      document.getElementById('quickMsgPreview').textContent = `"${pm.message}"`;
+      document.getElementById('quickMsgPreview').textContent = `"${currentContact.quickMessage || pm.message}"`;
+      updateQuickBtn();
       quickBar.classList.add('visible');
     }
   } else {
@@ -1910,25 +1988,45 @@ async function sendReply() {
 }
 
 // ─── QUICK MESSAGE (LOCAL buses 1-8) ─────────────────────
+const QUICK_LOCK_MS = 10000;   // after a send, same wait the server uses for broadcasts
+const _quickLocks = new Map(); // family phone → 'sending' | 'sent'
+
+function updateQuickBtn() {
+  const btn = document.getElementById('quickMsgBtn');
+  const state = currentContact ? _quickLocks.get(currentContact.phone) : null;
+  btn.disabled = !!state;
+  btn.textContent = state === 'sending' ? 'Sending…' : state === 'sent' ? 'Sent ✓' : 'Send Quick Message';
+}
+
 async function sendQuickMessage() {
   if (!currentContact) return;
   const pm = busData.preparedMessages;
   if (!pm) return;
+  // Hold on to this family: the counselor may leave the chat before the send finishes.
+  const contact = currentContact;
+  if (_quickLocks.has(contact.phone)) return;
+  _quickLocks.set(contact.phone, 'sending');
+  updateQuickBtn();
 
   try {
     const res = await fetch('/api/prepared/individual', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'X-Sent-By': 'Counselor' },
-      body: JSON.stringify({ busNumber: BUS_NUM, parentPhone: currentContact.phone })
+      body: JSON.stringify({ busNumber: BUS_NUM, parentPhone: contact.phone })
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.error);
     const _now2 = new Date();
     const timeStr = _now2.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + _now2.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    currentContact.messages.push({ dir: 'out', body: pm.message, time: timeStr, sender: 'Counselor' });
-    renderMessages(); scrollToBottom();
+    _quickLocks.set(contact.phone, 'sent');
+    setTimeout(() => { _quickLocks.delete(contact.phone); updateQuickBtn(); }, QUICK_LOCK_MS);
+    contact.messages.push({ dir: 'out', body: data.message || pm.message, time: timeStr, sender: 'Counselor' });
+    if (currentContact && currentContact.phone === contact.phone) { renderMessages(); scrollToBottom(); }
     showToast('Sent ✓');
   } catch (err) {
+    _quickLocks.delete(contact.phone);
     showToast(err.message || 'Failed — check connection', 4500);
+  } finally {
+    updateQuickBtn();
   }
 }
 
@@ -2102,6 +2200,12 @@ async function tapAllDone() {
 }
 setInterval(renderAllDone, 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAllDone(); });
+// Reload when the phone wakes up in a different run. In a chat, going back reloads anyway.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !BUS_NUM || currentContact || !syncSession()) return;
+  if (allContacts.length) filterContacts();
+  loadContacts();
+});
 
 // ─── COUNSELOR LOCATION SHARE ─────────────────────────────
 function shareCounselorLocation() {
@@ -2147,7 +2251,7 @@ function shareCounselorLocation() {
 // whatif.js is fetched only on the first tap and is precached by sw.js, so it adds
 // nothing to startup and still opens offline. Bump ?v= here AND in sw.js CACHED_URLS
 // (plus CACHE_NAME) whenever whatif.js changes, or phones keep the old copy.
-const WHATIF_JS = '/whatif.js?v=1';
+const WHATIF_JS = '/whatif.js?v=3';
 let _whatifLoading = null;
 function openWhatIf() {
   if (window.WhatIf) return window.WhatIf.open();
@@ -2174,6 +2278,48 @@ function prefetchWhatIfCards() {
       const data = await res.json();
       const next = data.unchanged && cached ? { ...cached, savedAt: Date.now() } : { data, savedAt: Date.now() };
       try { localStorage.setItem('dkWhatIf', JSON.stringify(next)); } catch { /* storage full */ }
+    } catch { /* offline: keep the last copy */ }
+  };
+  (window.requestIdleCallback || (fn => setTimeout(fn, 3000)))(run, { timeout: 8000 });
+}
+
+// ─── GAME BOX (lazy) ─────────────────────────────────────
+// Same pattern as What if..?: gamebox.js loads on the first tap and is precached by
+// sw.js. Bump ?v= here AND in sw.js CACHED_URLS (plus CACHE_NAME) whenever gamebox.js
+// changes. Content (/api/gamebox/content) is refreshed at most hourly into dkGameBox.
+const GAMEBOX_JS = '/gamebox.js?v=7';
+let _gameboxLoading = null;
+// openGameBox('bus-bingo') opens straight into a game if it's available this week
+// (What if..?'s Fun door uses this); with no id it opens the Game Box home.
+function openGameBox(gameId) {
+  if (window.GameBox) return window.GameBox.open(gameId);
+  if (!_gameboxLoading) {
+    _gameboxLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = GAMEBOX_JS; s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    }).catch(err => { _gameboxLoading = null; throw err; });
+  }
+  _gameboxLoading.then(() => window.GameBox && window.GameBox.open(gameId))
+    .catch(() => showToast('Game Box needs a connection the first time', 3500));
+}
+function prefetchGameBox() {
+  const run = async () => {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('dkGameBox') || 'null'); } catch { /* corrupt: refetch */ }
+    // A copy saved before a game was added lacks that game's list: refetch it in full now.
+    const old = !cached?.data || ['stories', 'spy', 'twentyQ', 'fiveClues', 'twoTruths', 'glassDoor', 'higherLower', 'feud']
+      .some(k => !Array.isArray(cached.data[k]));
+    if (!old && Date.now() - (cached.savedAt || 0) < 60 * 60 * 1000) return;
+    try {
+      const v = !old && cached?.data?.version ? '?v=' + encodeURIComponent(cached.data.version) : '';
+      const res = await fetch('/api/gamebox/content' + v, { headers: { 'x-api-key': API_KEY } });
+      if (!res.ok) return;
+      const data = await res.json();
+      // week, featured, unlocked and myBus come on every reply, "unchanged" ones too.
+      const live = { week: data.week, featured: data.featured, unlocked: data.unlocked, myBus: data.myBus };
+      const merged = data.unchanged && cached?.data && !old ? { ...cached.data, ...live } : data;
+      try { localStorage.setItem('dkGameBox', JSON.stringify({ data: merged, savedAt: Date.now() })); } catch { /* storage full */ }
     } catch { /* offline: keep the last copy */ }
   };
   (window.requestIdleCallback || (fn => setTimeout(fn, 3000)))(run, { timeout: 8000 });
@@ -2871,6 +3017,10 @@ function closeBgModalDirect() {
   <button class="nav-item" id="navGames" onclick="openGames()">
     <span class="nav-icon">🎮</span>
     <span class="nav-label">Bus Games</span>
+  </button>
+  <button class="nav-item" id="navGameBox" onclick="openGameBox()">
+    <span class="nav-icon">🎲</span>
+    <span class="nav-label">Game Box</span>
   </button>
 </nav>
 </body>

@@ -13,10 +13,12 @@ const files = execSync('git ls-files -z').toString().split('\0').filter(f => f &
 
 const ALLOW_EMAIL = /^directors@deerkilldaycamp\.com$/i;
 const ALLOW_PHONE = /845\)?[-. ]?354[-. ]?1466|845\)?[-. ]?418[-. ]?3337/;
+// Two math constants in the practice copy of gamebox.js (a hash multiplier and 2^32), not phone numbers.
+const ALLOW_NUMBER = /^(3432918353|4294967296)$/;
 
 const RULES = [
   { label: 'email address', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, ok: m => ALLOW_EMAIL.test(m[0]) },
-  { label: 'phone-number-like value', re: /(?<![0-9a-fA-F])\(?[2-9][0-9]{2}\)?[-. ]?[0-9]{3}[-. ]?[0-9]{4}(?![0-9a-fA-F])/g, ok: m => ALLOW_PHONE.test(m[0]) },
+  { label: 'phone-number-like value', re: /(?<![0-9a-fA-F])\(?[2-9][0-9]{2}\)?[-. ]?[0-9]{3}[-. ]?[0-9]{4}(?![0-9a-fA-F])/g, ok: m => ALLOW_PHONE.test(m[0]) || ALLOW_NUMBER.test(m[0]) },
   { label: 'key/credential pattern', re: /AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-[0-9A-Za-z-]+|AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}/g },
   { label: 'API_KEY is not the placeholder', re: /API_KEY\s*=\s*['"](?!REPLACE_WITH_API_SECRET)[^'"]+['"]/g },
   { label: 'personal link token / session secret', re: /#k=[0-9a-f]{64}|SESSION_SECRET\s*[=:]\s*["'][0-9a-f]{20,}/g },

@@ -7,11 +7,18 @@
   'use strict';
   const here = new URL('practice/app/', document.baseURI).href;
   // Two apps: 'bus' = Bus Comms counselor app (practice/app/bus/), 'gps' = Share My Location (practice/app/gps/).
-  const appText = {}; let shimText = null;
+  const appText = {}; let shimText = null, roadUrl = null;
   const load = app => Promise.all([
     appText[app] || fetch(here + app + '/index.html', { cache: 'no-cache' }).then(r => r.text()).then(t => (appText[app] = t)),
     shimText || fetch(here + 'shim.js', { cache: 'no-cache' }).then(r => r.text()).then(t => (shimText = t)),
+    app !== 'bus' || roadUrl || loadRoad(),
   ]);
+  // Bus Comms 2.0 (road.js) is loaded by the app as a script, so its font paths can't be fixed in the page
+  // text. The runner fetches it once, points its fonts at the local copy and hands the app a blob: URL.
+  // The file on disk is unchanged.
+  const loadRoad = () => fetch(here + 'bus/road.js', { cache: 'no-cache' }).then(r => r.text()).then(t => {
+    roadUrl = URL.createObjectURL(new Blob([t.replace(/url\(\/fonts\//g, 'url(' + here + 'bus/fonts/')], { type: 'text/javascript' }));
+  });
 
   // Root-absolute paths in the app point at the live server; in practice they point at the local copy.
   function pageFor(cfg) {
@@ -23,6 +30,9 @@
       .replace('src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"', 'src="../vendor/leaflet/leaflet.js"')
       .replace(/href="\/gps-pwa\/(manifest\.json|icon-192\.png)"/g, 'href="icon.svg"')
       .replace("const WHATIF_JS = '/whatif.js", "const WHATIF_JS = 'whatif.js")
+      .replace("const GAMEBOX_JS = '/gamebox.js", "const GAMEBOX_JS = 'gamebox.js")
+      .replace(/const ROAD_JS = '\/road\.js[^']*'/, () => 'const ROAD_JS = ' + JSON.stringify(roadUrl || 'road.js'))
+      .replace(/url\(\/fonts\//g, 'url(fonts/')
       .replace(/href="\/(manifest\.json|icon-192\.png)"/g, 'href="icon.svg"')
       .replace(/src="https:\/\/typewriter\.imgix\.net\/[^"]*"/, 'src="icon.svg"');
   }

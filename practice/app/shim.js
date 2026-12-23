@@ -40,7 +40,7 @@
   } else if (P.session) {
     window.localStorage.setItem('dkSession', JSON.stringify({
       busNumber: BUS, staffName: 'Practice Counselor', role: 'Counselor', isAdmin: false,
-      loginTime: new Date().toISOString(), loginExpiry: Date.now() + 864e5, token: 'practice' }));
+      loginTime: new Date().toISOString(), loginExpiry: Date.now() + 864e5, token: 'practice', loginKey: 'practice-login' }));
   }
   window.localStorage.setItem('installDismissed', '1');
 
@@ -158,8 +158,49 @@
       preparedMessages: ms ? { type: 'multistop', locationMessages: ms.messages, stops: ms.stops }
         : { type: 'individual', message: localMsg(), label: isAM() ? 'On my way (5 min)' : 'Heading back (5 min)', variantNote: 'Practice' },
       stops: ms ? ms.stops : null, contacts: [...pinned, ...list], demoMode: false, demoTypeConfigs: null,
+      ...roadBody(),
     };
   }
+  // ── Bus Comms 2.0 (road.js), only for a task with setup.road ─────
+  // Bus 21 gets a made-up road: its stops in order, with two staff riders. Bus 70 gets central stops with
+  // the same location texts as Bus Comms 1.0. Same shapes the server sends (busRoad, centralRoad, STAFF_STOP_TEXTS).
+  const STAFF_TEXTS = {
+    AM: { five: "We're about 5 minutes from your pickup.", here: "We're at your stop.", late: "We're running late. Thanks for waiting!" },
+    PM: { five: "We're about 5 minutes from your drop-off.", late: "We're running late to your stop." },
+  };
+  const STAFF = [{ id: 'staff-jordan', name: 'Jordan P.', role: 'Bus Captain', out: '' }, { id: 'staff-casey', name: 'Casey L.', role: 'Bus Buddy', out: '' }];
+  const ROAD_STOPS = [ // AM time, PM time; PM runs the other way
+    { id: 'jordan', place: 'Ramapo Ave', am: '7:38', pm: '4:52', staff: [STAFF[0]] },
+    { id: 'maple', place: 'Maple Ave & 3rd St', am: '7:46', pm: '4:44' },
+    { id: 'birch', place: 'Birch Ln (house)', am: '7:53', pm: '4:37' },
+    { id: 'oak', place: 'Oak Ridge Rd & Elm St', am: '7:59', pm: '4:30', staff: [STAFF[1]] },
+    { id: 'cedar', place: 'Cedar Ct (house)', am: '8:06', pm: '4:22' },
+    { id: 'willow', place: 'Willow St & Park Pl', am: '8:12', pm: '4:15' },
+  ];
+  const mins = t => { const [h, m] = t.split(':'); return +h * 60 + +m; };
+  function roadSide(run) {
+    const key = run === 'AM' ? 'am' : 'pm';
+    return ROAD_STOPS.map(s => ({ id: s.id, time: s[key], place: s.place, moved: false,
+      fams: FAMILIES.filter(f => f.busStop === s.place).map(f => ({ id: f.id, campers: f.campers.slice() })), staff: (s.staff || []).map(x => ({ ...x })) }))
+      .sort((a, b) => mins(a.time) - mins(b.time));
+  }
+  function centralSide(run) {
+    const am = run === 'AM', stop = (name, i) => {
+      const m = !am && ms.messages.find(x => x.stops[0] === name && x.id !== 'hoboken');
+      return { id: 'c-' + i, type: 'stop', name, window: am ? ['7:30-7:45', '7:45-8:00', '8:00-8:15'][i] : '', stops: m ? m.stops.slice() : [name], auto: !!m,
+        send: m ? { via: 'location', id: m.id, label: m.label, text: m.message } : null, sent: false, at: '',
+        staff: i === 0 ? [{ ...STAFF[1] }] : [],
+        ...(am ? {} : { here: { via: 'broadcast', label: "We've arrived", stops: [name],
+          text: `Deerkill Bus ${BUS}: We've arrived at ${name}. We hope to see you soon. Please call camp at 845-354-1466 if you'll be delayed.` } }) };
+    };
+    const h = ms.messages.find(x => x.id === 'hoboken');
+    const signs = am || !h ? [] : [{ id: 'c-hoboken', type: 'sign', name: h.label, window: '', stops: h.stops, auto: true,
+      send: { via: 'location', id: h.id, label: h.label, text: h.message }, sent: false, at: '' }];
+    return [...signs, ...ms.stops.map(stop)];
+  }
+  const roadBody = () => (!P.road ? {} : ms
+    ? { central: { bus: BUS, now: isAM() ? 'AM' : 'PM', multi: true, AM: centralSide('AM'), PM: centralSide('PM') }, staffTexts: STAFF_TEXTS }
+    : { road: { AM: roadSide('AM'), PM: roadSide('PM') }, staffTexts: STAFF_TEXTS });
   const localMsg = () => isAM()
     ? `Deerkill Bus ${BUS}: On our way to your stop — see you in about 5 minutes!`
     : `Deerkill Bus ${BUS}: Heading home from camp! We'll be at your stop in about 5 minutes.`;
@@ -245,7 +286,7 @@
         const ok = String(body.busNumber) === BUS && pin === (P.pin || '1234' + BUS.padStart(2, '0'));
         tell('login', { ok });
         if (!ok) return json({ error: 'PIN not recognized' }, 401);
-        return json({ success: true, session: { busNumber: BUS, staffName: 'Practice Counselor', staffPhone: '', role: 'Counselor', isAdmin: false, loginTime: new Date().toISOString(), token: 'practice' } });
+        return json({ success: true, session: { busNumber: BUS, staffName: 'Practice Counselor', staffPhone: '', role: 'Counselor', isAdmin: false, loginTime: new Date().toISOString(), token: 'practice', loginKey: 'practice-login' } });
       }
       if (path === '/api/contacts') return json(contactsBody());
       if (path === '/api/mark-read') {
@@ -283,6 +324,15 @@
         window.__allDone = clockStr(); tell('alldone', { ok: true });
         return json({ success: true, alreadyDone: false, time: window.__allDone });
       }
+      const staffText = /^\/api\/bus\/([^/]+)\/staff-text$/.exec(path);
+      if (staffText) {
+        const who = STAFF.find(x => x.id === body.staffId), run = sess();
+        const words = body.kind === 'own' ? String(body.text || '').replace(/\s+/g, ' ').trim() : (STAFF_TEXTS[run][body.kind] || '');
+        if (!who || staffText[1] !== BUS) return json({ error: "Not sent. They aren't riding this bus on this run." }, 404);
+        if (!words) return json({ error: 'Not sent. Type a message first.' }, 400);
+        tell('staff', { name: who.name, kind: String(body.kind || ''), own: body.kind === 'own' });
+        return json({ success: true, message: `Deerkill Bus ${BUS}: ${words}` });
+      }
       const loc = /^\/api\/bus\/([^/]+)\/location$/.exec(path);
       if (loc) {
         const m = ms && ms.messages.find(x => x.id === body.messageId);
@@ -304,6 +354,7 @@
         return json({ success: true });
       }
       if (path === '/api/subscribe') return json({ success: true });
+      if (path.startsWith('/api/gamebox/')) return json({ error: 'Game Box is not in practice mode yet' }, 404); // the app shows no games
       if (path === '/api/award') return json({ award: null });
       if (path === '/api/games/checkin') return json({ ok: true });
       if (path === '/api/games/proxy') {
