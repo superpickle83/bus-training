@@ -8,7 +8,7 @@ const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1);
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.vtt': 'text/vtt' };
 
 // 1. The app copy is byte-identical to the Bus Comms source recorded in practice/app/bus/SOURCE.md.
-for (const [dir, list] of [['bus', ['index.html', 'whatif.js', 'icon.svg']], ['gps', ['index.html', 'icon.svg']]]) {
+for (const [dir, list] of [['bus', ['index.html', 'whatif.js', 'icon.svg', 'road.js', 'gamebox.js', 'fonts/overpass.woff2', 'fonts/doto.woff2', 'fonts/LICENSE.txt']], ['gps', ['index.html', 'icon.svg']]]) {
   const src = fs.readFileSync(path.join(root, 'practice/app', dir, 'SOURCE.md'), 'utf8');
   for (const f of list) {
     const want = (new RegExp('`' + f.replace('.', '\\.') + '`\\s*\\|\\s*`([0-9a-f]{64})`').exec(src) || [])[1];
