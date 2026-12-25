@@ -23,6 +23,16 @@ Separate from Bus Comms: never calls `buses.deerkilldaycamp.com`, Twilio, or any
 4. **Updating later:** Deploy → Manage deployments → edit THAT deployment → Version: New version. Never "New deployment" (it creates a different URL and orphans the site).
 5. Reload the spreadsheet; use the **Training** menu.
 
+## Who takes each section (Sections tab)
+The spreadsheet's **Sections** tab has one row per training section with a dropdown: **All bus counselors** or **New staff only**.
+A "New staff only" section is left out of a returning counselor's list, required count, certificate and dashboard numbers.
+New staff (StaffYears 1 or blank) always get everything. Changes apply the next time someone opens the training; saved progress is
+never deleted. A blank choice, a missing row or a missing tab means everyone takes it.
+- First time: paste the new `Roster.gs`, `Api.gs`, `Dashboard.gs` and `DashLogic.html`, then edit BOTH deployments → New version.
+- When a section is added to `modules.js`, add it to `TRAIN_SECTIONS` in `Roster.gs` too (`test/sections.test.js` checks), then run
+  **Training → Set up or update the Sections tab**. Existing choices are kept.
+- Preview: `?preview=0&path=returning&newonly=p2-login,p1-travel`.
+
 ## Custom domain (not yet)
 Do not add a `CNAME` file or set the custom domain in Pages settings until `training.deerkilldaycamp.com` resolves to GitHub.
 

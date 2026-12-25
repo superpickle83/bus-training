@@ -11,6 +11,7 @@ var TRAIN = {
   TAB_FB_MODULE: 'T_FeedbackModule',
   TAB_FB_SURVEY: 'T_FeedbackSurvey',
   TAB_FB_CHECKIN: 'T_FeedbackCheckin',
+  TAB_SECTIONS: 'Sections',
   STAFF_HEADERS: ['staffId', 'email', 'displayName', 'bus', 'staffYears', 'path', 'tokenHash', 'last4Hash',
     'salt', 'active', 'createdAt', 'sessionVer', 'failCount', 'lockUntil', 'dayKey', 'dayFails', 'surveySubmitted'],
   PROGRESS_HEADERS: ['staffId', 'moduleId', 'step', 'status', 'testedOut', 'score', 'attempts', 'completedAt'],
@@ -19,7 +20,30 @@ var TRAIN = {
   FB_MODULE_HEADERS: ['at', 'moduleId', 'clear', 'comment', 'staffId'],
   FB_SURVEY_HEADERS: ['at', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'followUp', 'staffId'],
   FB_CHECKIN_HEADERS: ['at', 'q1', 'q2', 'q3'],
+  SECTIONS_HEADERS: ['Part', 'Training section', 'Who takes it', 'ID (do not change)'],
 };
+
+// Choices in the Sections tab's dropdown. New staff = StaffYears 1 or blank, same as pathFromYears_.
+var FOR_ALL = 'All bus counselors';
+var FOR_NEW = 'New staff only';
+// Same ids, order and titles as modules.js (test/sections.test.js fails when they differ).
+var TRAIN_SECTIONS = [
+  ['p1-welcome', 1, 'Welcome'],
+  ['p1-travel', 1, 'Getting to & From Camp'],
+  ['p1-attendance', 1, 'Taking Attendance'],
+  ['p1-arrivals', 1, 'Arrivals, Departures & Drop-Offs'],
+  ['p2-login', 2, 'Welcome & logging in'],
+  ['p2-screen', 2, 'Reading your bus screen'],
+  ['p2-texting', 2, 'Texting one family'],
+  ['p2-broadcast', 2, 'Broadcasting to the whole bus'],
+  ['p2-alerts', 2, 'Attendance alerts & the 3-minute rule'],
+  ['p2-gps', 2, 'GPS & Share My Location'],
+  ['p2-games', 2, 'Bus Games'],
+  ['p2-alldone', 2, '"All Done" checkout'],
+  ['p2-whatif', 2, '"What if..?" help tool'],
+  ['p2-help', 2, 'Troubleshooting, etiquette & reaching camp'],
+  ['p2-multistop', 2, 'Bonus: multi-stop buses (60/70)'],
+];
 
 // ── pure helpers ──────────────────────────────────────────
 
@@ -147,6 +171,20 @@ function planReconcile_(rows, staff, ctx) {
   return plan;
 }
 
+// Rows for sections the tab doesn't list yet. Rows already there are never changed.
+function missingSectionRows_(rows) {
+  var have = {};
+  rows.forEach(function (r) { have[String(r[3]).trim()] = true; });
+  return TRAIN_SECTIONS.filter(function (s) { return !have[s[0]]; })
+    .map(function (s) { return ['Part ' + s[1], s[2], FOR_ALL, s[0]]; });
+}
+
+// Ids marked for new staff only. A blank or unknown choice means everyone, so a slip never drops required training.
+function newOnlyIds_(rows) {
+  return rows.filter(function (r) { return String(r[2]).trim().toLowerCase() === FOR_NEW.toLowerCase() && String(r[3]).trim(); })
+    .map(function (r) { return String(r[3]).trim(); });
+}
+
 // ── sheet I/O ─────────────────────────────────────────────
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -214,6 +252,12 @@ function writeBlock_(row, b) {
   ss_().getSheetByName(TRAIN.ROSTER_TAB).getRange(row, 7, 1, 4).setValues([[b.link, b.created, b.emailSent, b.textSent]]);
 }
 
+function readSectionRows_() {
+  var sh = ss_().getSheetByName(TRAIN.TAB_SECTIONS);
+  var n = sh ? sh.getLastRow() - 1 : 0;
+  return n > 0 ? sh.getRange(2, 1, n, TRAIN.SECTIONS_HEADERS.length).getValues() : [];
+}
+
 // Idempotent: creates links for new rows AND repairs any row whose link belongs to someone else.
 function reconcileLinks_() {
   var lock = LockService.getScriptLock();
@@ -247,7 +291,19 @@ function onOpen() {
     .addItem('Rebuild all links for the current address', 'menuRebuildLinks')
     .addItem('Unlock selected person (sign-in lockout)', 'menuUnlock')
     .addItem("Add starting 'What's new' items", 'menuSeedWhatsNew')
+    .addItem('Set up or update the Sections tab', 'menuSections')
     .addToUi();
+}
+
+// Creates the Sections tab, or adds sections that are new on the site. Safe to run again: choices are kept.
+function menuSections() {
+  var sh = ensureTab_(TRAIN.TAB_SECTIONS, TRAIN.SECTIONS_HEADERS);
+  var add = missingSectionRows_(readSectionRows_());
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, TRAIN.SECTIONS_HEADERS.length).setValues(add);
+  var n = sh.getLastRow() - 1;
+  sh.getRange(2, 3, n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList([FOR_ALL, FOR_NEW], true).setAllowInvalid(false).build());
+  SpreadsheetApp.getUi().alert(add.length ? 'Added ' + add.length + ' section(s), set to "' + FOR_ALL + '".' : 'The Sections tab is up to date.');
 }
 
 function menuUnlock() {
