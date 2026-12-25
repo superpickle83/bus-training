@@ -90,6 +90,7 @@ function dashboardData() {
   return {
     now: new Date().toISOString(),
     dueDate: cfg.dueDate,
+    newOnly: newOnlyIds_(readSectionRows_()),
     staff: staff.map(function (s) { return { staffId: s.staffId, name: s.displayName, bus: s.bus, path: s.path,
       staffYears: s.staffYears, surveySubmitted: s.surveySubmitted === 'Yes' }; }),
     progress: progress,

@@ -187,6 +187,7 @@ function home_(req) {
   if (!s) return { ok: false, error: 'session' };
   var cfg = readConfig_();
   return Object.assign({ ok: true, progress: readProgress_(s.staffId), whatsnew: cfg.whatsnew, dueDate: cfg.dueDate,
+    newOnly: newOnlyIds_(readSectionRows_()),
     surveySubmitted: s.surveySubmitted === 'Yes' }, profile_(s));
 }
 

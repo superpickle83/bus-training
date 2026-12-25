@@ -5,15 +5,17 @@
 var DashLogic = (function () {
   var DAY = 86400000;
 
-  function modulesFor(path, catalog) {
-    return (path === 'returning' ? [catalog.whatsnew] : []).concat(catalog.modules);
+  // newOnly = module ids marked "New staff only" in the Sections tab.
+  function modulesFor(path, catalog, newOnly) {
+    if (path !== 'returning') return catalog.modules;
+    return [catalog.whatsnew].concat(catalog.modules.filter(function (m) { return (newOnly || []).indexOf(m.id) < 0; }));
   }
 
-  function person(s, rows, act, catalog, nowMs) {
+  function person(s, rows, act, catalog, nowMs, newOnly) {
     var p = {};
     rows.forEach(function (r) { p[r.moduleId + ':' + r.step] = r; });
     var stepDone = function (m, st) { var r = p[m.id + ':' + st]; return !!r && r.status === 'done'; };
-    var mods = modulesFor(s.path, catalog);
+    var mods = modulesFor(s.path, catalog, newOnly);
     var req = mods.filter(function (m) { return !m.bonus; });
     var modules = mods.map(function (m) {
       var steps = m.steps.map(function (st) { var r = p[m.id + ':' + st]; return { step: st, done: stepDone(m, st), testedOut: !!r && r.testedOut === 'Yes' }; });
@@ -43,7 +45,7 @@ var DashLogic = (function () {
     var nowMs = Date.parse(data.now);
     var by = {};
     data.progress.forEach(function (r) { (by[r.staffId] = by[r.staffId] || []).push(r); });
-    var people = data.staff.map(function (s) { return person(s, by[s.staffId] || [], data.activity[s.staffId], catalog, nowMs); });
+    var people = data.staff.map(function (s) { return person(s, by[s.staffId] || [], data.activity[s.staffId], catalog, nowMs, data.newOnly); });
     var count = function (f) { return people.filter(f).length; };
     var due = Date.parse(data.dueDate + 'T00:00:00-04:00');
     return {

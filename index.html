@@ -4,7 +4,7 @@
 <script>
 // Version check: GitHub Pages lets phones keep these files for ~10 minutes. version.json is fetched fresh on every
 // open; if a newer version is live, the page and its scripts are refreshed once (scripts/bump-version.js sets both).
-window.TRAIN_V = '20261211-153837';
+window.TRAIN_V = '20261225-020753';
 (function () {
   try {
     fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -186,12 +186,12 @@ window.TRAIN_V = '20261211-153837';
   <section id="detail" hidden></section>
 </main>
 
-<script src="config.js?v=20261211-153837"></script>
-<script src="modules.js?v=20261211-153837"></script>
-<script src="content.js?v=20261211-153837"></script>
-<script src="content2.js?v=20261211-153837"></script>
-<script src="player.js?v=20261211-153837"></script>
-<script src="practice/app/runner.js?v=20261211-153837"></script>
+<script src="config.js?v=20261225-020753"></script>
+<script src="modules.js?v=20261225-020753"></script>
+<script src="content.js?v=20261225-020753"></script>
+<script src="content2.js?v=20261225-020753"></script>
+<script src="player.js?v=20261225-020753"></script>
+<script src="practice/app/runner.js?v=20261225-020753"></script>
 <script>
 (function () {
   'use strict';
@@ -219,7 +219,10 @@ window.TRAIN_V = '20261211-153837';
   }).then(r => r.json());
 
   // ── progress model ────────────────────────────────────
-  const modulesFor = path => (path === 'returning' ? [window.TRAIN_WHATSNEW] : []).concat(window.TRAIN_MODULES);
+  // newOnly = module ids marked "New staff only" in the spreadsheet's Sections tab; returning counselors don't get them.
+  const modulesFor = (path, newOnly) => path === 'returning'
+    ? [window.TRAIN_WHATSNEW].concat(window.TRAIN_MODULES.filter(m => !(newOnly || []).includes(m.id)))
+    : window.TRAIN_MODULES;
   const prog = st => { const m = new Map(); st.progress.forEach(r => m.set(r.moduleId + ':' + r.step, r)); return m; };
   const stepDone = (p, m, s) => { const r = p.get(m.id + ':' + s); return !!r && r.status === 'done'; };
   const isDone = (p, m) => m.steps.every(s => stepDone(p, m, s));
@@ -227,7 +230,7 @@ window.TRAIN_V = '20261211-153837';
   const STEP_LABEL = { read: 'Read', watch: 'Watch', check: 'Check', do: 'Do' };
 
   function summarize(st) {
-    const p = prog(st), mods = modulesFor(st.path), req = mods.filter(m => !m.bonus);
+    const p = prog(st), mods = modulesFor(st.path, st.newOnly), req = mods.filter(m => !m.bonus);
     const done = req.filter(m => isDone(p, m));
     const next = req.find(m => !isDone(p, m)) || null;
     return { p, mods, req, done, next };
@@ -386,7 +389,7 @@ window.TRAIN_V = '20261211-153837';
     if (mod.id === 'whatsnew') {
       d.append(backBtn(), h('div', { class: 'card' }, h('h2', {}, "What's new since last summer"),
         state.whatsnew.length ? state.whatsnew.map(w => h('div', { class: 'wn' }, h('b', {}, w.item), h('span', { class: 'note' }, w.description),
-          document.createTextNode(' '), window.TRAIN_MODULES.some(x => x.id === w.moduleId)
+          document.createTextNode(' '), sm.mods.some(x => x.id === w.moduleId)
             ? h('button', { class: 'link', onclick: () => go('/m/' + w.moduleId) }, 'See where it’s taught') : null))
           : h('p', { class: 'note' }, 'No changes have been listed yet.'),
         h('button', { class: 'primary', onclick: markWhatsNew }, isDone(sm.p, mod) ? 'Back' : 'I’ve read this')));
@@ -415,7 +418,7 @@ window.TRAIN_V = '20261211-153837';
       } }, v)));
       return box;
     };
-    const mods = window.TRAIN_MODULES.map(m => [m.id, m.title]).concat([['None', 'None']]);
+    const mods = modulesFor(state.path, state.newOnly).filter(m => m !== window.TRAIN_WHATSNEW).map(m => [m.id, m.title]).concat([['None', 'None']]);
     const modBox = h('div', {});
     mods.forEach(([id, title]) => modBox.append(h('button', { class: 'chipbtn', style: 'margin:0 6px 6px 0', 'aria-pressed': 'false', onclick: e => {
       const b = e.currentTarget;
@@ -560,14 +563,15 @@ window.TRAIN_V = '20261211-153837';
 
   function previewState() {
     const path = params.get('path') === 'returning' ? 'returning' : 'new';
-    const mods = modulesFor(path).filter(m => !m.bonus);
+    const newOnly = (params.get('newonly') || '').split(',').filter(Boolean);
+    const mods = modulesFor(path, newOnly).filter(m => !m.bonus);
     const count = PREVIEW === 'full' ? mods.length : PREVIEW === 'mid' ? 6 : 0;
     const progress = [];
     mods.slice(0, count).forEach(m => m.steps.forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-20T12:00:00Z' })));
     if (PREVIEW === 'mid') progress.push({ moduleId: mods[count].id, step: mods[count].steps[0], status: 'done', completedAt: '2027-05-21T12:00:00Z' });
     // Preview shortcut to a module's practice: ?preview=0&jump=do#/m/<module> (media + check marked done everywhere).
     if (params.get('jump') === 'do') modulesFor(path).forEach(m => m.steps.filter(s => s !== 'do').forEach(s => progress.push({ moduleId: m.id, step: s, status: 'done', completedAt: '2027-05-21T12:00:00Z' })));
-    return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, bus: '7', progress, dueDate: '2027-06-19', surveySubmitted: false,
+    return { ok: true, name: 'Alex', fullName: 'Alex Sample', path, newOnly, bus: '7', progress, dueDate: '2027-06-19', surveySubmitted: false,
       whatsnew: [{ item: '"All Done" button', description: 'Tap it after the last drop-off.', moduleId: 'p2-alldone' },
                  { item: 'Staff absence procedure', description: 'Form always; under 24 hours also call or text.', moduleId: 'p1-welcome' },
                  { item: 'Failed texts stay in the box', description: 'A text that does not send stays in the box so you can resend it.', moduleId: 'p2-texting', section: 'scene6' }] };
